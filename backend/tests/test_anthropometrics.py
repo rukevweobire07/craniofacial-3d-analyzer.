@@ -1,6 +1,5 @@
 
 import numpy as np
-import pytest
 
 from backend.app.anthropometrics import (
     compute_anthropometrics,
