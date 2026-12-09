@@ -1,4 +1,3 @@
-
 import json
 import sys
 from typing import Sequence
@@ -11,17 +10,17 @@ import numpy as np
 # --------------------------------------------------
 
 LANDMARKS = {
-    "trichion_approx": 10,
-    "glabella_approx": 168,
+    "trichion_approx": 10,     # NOTE: top of the face mesh, not the true hairline
+    "glabella_approx": 9,      # nasion/nasal-bridge area (168 sits between the eyes)
     "pronasale": 1,
-    "subnasale_approx": 4,
+    "subnasale_approx": 2,     # base of nose (4 is near the nose tip)
     "menton": 152,
     "right_outer_canthus": 33,
     "right_inner_canthus": 133,
     "left_inner_canthus": 362,
     "left_outer_canthus": 263,
     "right_alar_point": 48,
-    "left_alar_point": 280,
+    "left_alar_point": 278,    # mirror of 48 (280 is on the cheek)
 }
 
 MIN_LANDMARK_COUNT = max(LANDMARKS.values()) + 1
