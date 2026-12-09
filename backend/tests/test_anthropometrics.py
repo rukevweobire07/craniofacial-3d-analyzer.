@@ -1,5 +1,5 @@
-
 import numpy as np
+import pytest
 
 from backend.app.anthropometrics import (
     compute_anthropometrics,
@@ -18,8 +18,8 @@ def make_test_landmarks():
 
     # Facial thirds: three equal vertical sections
     v[10] = [0, 30, 0]
-    v[168] = [0, 20, 0]
-    v[4] = [0, 10, 0]
+    v[9] = [0, 20, 0]
+    v[2] = [0, 10, 0]
     v[152] = [0, 0, 0]
 
     # Inner canthi: 30 units apart
@@ -28,7 +28,7 @@ def make_test_landmarks():
 
     # Alar points: 20 units apart
     v[48] = [0, 0, 0]
-    v[280] = [20, 0, 0]
+    v[278] = [20, 0, 0]
 
     # Outer canthi: controlled vertical differences
     v[33] = [-10, 2, 0]
@@ -113,7 +113,7 @@ def test_non_finite_coordinates():
 
 def test_zero_alar_width():
     v = make_test_landmarks()
-    v[280] = v[48]
+    v[278] = v[48]
 
     result = compute_anthropometrics(v)
 
