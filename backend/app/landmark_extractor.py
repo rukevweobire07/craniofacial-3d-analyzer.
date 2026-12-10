@@ -1,15 +1,23 @@
 import json
 import sys
+from pathlib import Path
+
 import cv2
 import numpy as np
 import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 
+# Built from this file's location, so it works from any folder
+# (the old default "models/face_landmarker.task" only worked from backend/).
+DEFAULT_MODEL_PATH = (
+    Path(__file__).resolve().parents[1] / "models" / "face_landmarker.task"
+)
+
 
 class CraniofacialLandmarkExtractor:
-    def __init__(self, model_path: str = "models/face_landmarker.task"):
-        base_options = python.BaseOptions(model_asset_path=model_path)
+    def __init__(self, model_path: str = str(DEFAULT_MODEL_PATH)):
+        base_options = python.BaseOptions(model_asset_path=str(model_path))
         options = vision.FaceLandmarkerOptions(
             base_options=base_options,
             running_mode=vision.RunningMode.IMAGE,
@@ -22,9 +30,20 @@ class CraniofacialLandmarkExtractor:
         self.detector = vision.FaceLandmarker.create_from_options(options)
 
     def extract(self, image_path: str) -> dict:
+        """Read an image file from disk, then process it."""
         bgr = cv2.imread(image_path)
         if bgr is None:
             raise ValueError(f"Could not read image at {image_path}")
+        return self.extract_from_bgr(bgr)
+
+    def extract_from_bgr(self, bgr: np.ndarray) -> dict:
+        """
+        Process an image that is already in memory (OpenCV BGR array).
+        The web server uses this, because uploaded photos arrive as
+        bytes and never need to be saved to disk.
+        """
+        if bgr.ndim != 3 or bgr.shape[2] != 3:
+            raise ValueError("Expected a 3-channel colour image.")
 
         h, w, _ = bgr.shape
         rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
@@ -41,6 +60,14 @@ class CraniofacialLandmarkExtractor:
             dtype=np.float64,
         )
 
+        # New: the untouched 2D positions in image pixels, so a viewer
+        # can draw the landmarks on top of the original photo.
+        landmarks_2d = np.array(
+            [[lm.x * w, lm.y * h] for lm in raw_landmarks],
+            dtype=np.float64,
+        )
+
+        # --- everything below is unchanged from your original code ---
         if result.facial_transformation_matrixes:
             transform = np.array(result.facial_transformation_matrixes[0], dtype=np.float64)
             rotation = transform[:3, :3]
@@ -57,6 +84,8 @@ class CraniofacialLandmarkExtractor:
             "num_landmarks": len(vertices),
             "estimated_scale_unit": "mm (IPD-normalized to 63.0mm)",
             "ipd_pixels": float(ipd),
+            "image_size": [int(w), int(h)],
+            "landmarks_2d": np.round(landmarks_2d, 1).tolist(),
             "vertices": np.round(vertices, 4).tolist(),
         }
 
