@@ -98,5 +98,5 @@ if __name__ == "__main__":
     extractor = CraniofacialLandmarkExtractor()
     data = extractor.extract(sys.argv[1])
     with open("sample_mesh.json", "w") as f:
-        json.dump(data, f, indent=2)
+        json.dump(data, f, indent=2) 
     print(f"Extracted {data['num_landmarks']} pose-normalized 3D landmarks -> sample_mesh.json")
