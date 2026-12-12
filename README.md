@@ -1,23 +1,26 @@
-# craniofacial-3d-analyzer.
-One of my more fun works since i have taken a random interest in this, feel free to explore.
-# Craniofacial 3D Landmark & Symmetry Analyzer
+# Craniofacial 3D Analyzer
 
-An engineering & computer vision portfolio project exploring 3D facial landmark extraction, pose normalization, craniofacial anthropometric measurements, bilateral symmetry analysis, and interactive pre-/post-operative geometric simulation.
+A computer-vision project that finds facial landmarks in a photograph and calculates a small set of craniofacial measurements, with a multi-page web interface.
 
-> **Research & Educational Disclaimer:** This project is built for computer vision, 3D geometry, and software engineering experimentation. It is **not** a medical device and must not be used for clinical diagnosis, medical advice, or surgical decision-making.
+> **Research and educational use only.** This is not a medical device and is not clinically validated. Distances are estimates: the image is scaled by assuming a 63 mm distance between the pupils. Ratios and angles do not depend on that scale. The upper third is measured from the top of the face mesh, not the hairline, and is flagged unreliable.
 
-## Architecture Overview
-- **Backend (`backend/app/`)**:
-  - `landmark_extractor.py`: Extracts 478 3D facial landmarks via MediaPipe `FaceLandmarker`, normalizes head orientation using SVD on the facial transformation matrix, centers at the nose tip, and scales by interpupillary distance (63.0 mm baseline).
-  - `anthropometrics.py`: Computes 3D distances, facial third proportions, intercanthal-to-alar ratios, and canthal tilt angles.
-- **Planned Modules**:
-  - `symmetry.py`: Midline estimation and bilateral 3D asymmetry scoring/heatmaps.
-  - `mesh_deformer.py`: Smooth Radial Basis Function (RBF) geometric shift simulation.
-  - **Frontend (`frontend/`)**: React + Three.js / React Three Fiber interactive 3D mesh and metric viewer.
+## How it works
+1. `backend/app/landmark_extractor.py` runs MediaPipe Face Landmarker (478 landmarks), removes head rotation using the face transformation matrix, centres on landmark 1 and scales by the pupil distance.
+2. `backend/app/anthropometrics.py` calculates the measurements.
+3. `backend/app/main.py` (FastAPI) serves the web app and `POST /analyze`. Reference data is served from `GET /api/definitions` and `GET /api/methodology`.
+4. `frontend/` is plain HTML, CSS and JavaScript (no build step), with one file per page in `frontend/js/pages/`.
 
-## Quick Start (Backend)
-1. Navigate to `backend/` and install dependencies (`mediapipe`, `opencv-python-headless`, `numpy`, `scipy`, `trimesh`, `fastapi`, `uvicorn`).
-2. Place `face_landmarker.task` in `backend/models/face_landmarker.task`.
-3. Extract 3D landmarks from an image:
-   ```bash
-   python app/landmark_extractor.py path/to/face.jpg
+Uploaded photos are processed in memory and are not saved.
+
+## Run it (Windows PowerShell, from the repo root, venv active)
+```powershell
+python -m pip install -r requirements.txt
+python -m uvicorn backend.app.main:app
+```
+Open http://127.0.0.1:8000. Run the tests with `python -m pytest`.
+
+## Pages
+Dashboard, Face Analyzer, Landmark Studio, Measurements and Settings and Methodology work now. Reports exports JSON and CSV (PDF is planned). Comparison, Facial Intelligence Map and Looksmax Lab are planned; the Lab shows which metrics are available and which are missing, with no scores yet.
+
+## Status
+Mathematical tests check the code, not the science. No accuracy validation against reference measurements has been done yet.

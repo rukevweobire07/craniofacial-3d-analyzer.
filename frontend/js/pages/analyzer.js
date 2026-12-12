@@ -1,0 +1,163 @@
+import { h, getPath, statusChip, qualityChip, valueText, shortUnit, notice } from '../ui.js';
+import * as store from '../store.js';
+import { analyzePhoto, getDefinitions } from '../api.js';
+import { drawScene } from '../overlay.js';
+
+const MAX_BYTES = 10 * 1024 * 1024;
+const TYPES = ['image/jpeg', 'image/png'];
+
+export default async function render(root) {
+  const defs = await getDefinitions();
+  let img = null;
+
+  const fileInput = h('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': 'Choose a face photo' });
+  const goBtn = h('button', { type: 'button', disabled: true }, 'Analyze');
+  const progress = h('div', { class: 'progress hidden', 'aria-hidden': 'true' });
+  const status = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
+  const canvas = h('canvas');
+  const stage = h('div', { class: 'stage hidden' }, canvas);
+  const legend = h('div', { class: 'legend hidden' },
+    Object.values(defs.groups).map((g) =>
+      h('span', {}, h('span', { class: 'dot', style: `background:${g.color}` }), g.label)));
+  const results = h('div', { class: 'stack' });
+
+  function say(text, isError) {
+    status.textContent = text;
+    status.className = isError ? 'status error' : 'status';
+  }
+
+  function paint() {
+    if (!img) return;
+    drawScene(canvas, img, store.get().analysis, defs, {});
+  }
+
+  function loadPhoto(url) {
+    img = new Image();
+    img.onload = () => {
+      stage.classList.remove('hidden');
+      paint();
+      goBtn.disabled = false;
+    };
+    img.onerror = () => {
+      img = null;
+      goBtn.disabled = true;
+      say('That file could not be shown as an image.', true);
+    };
+    img.src = url;
+  }
+
+  function showResults() {
+    const { analysis } = store.get();
+    results.replaceChildren();
+    if (!analysis) {
+      results.append(h('div', { class: 'card' },
+        h('h2', {}, 'Results'),
+        h('p', { class: 'muted' }, 'Choose a photo and press Analyze. Quality checks and measurements appear here.')));
+      return;
+    }
+
+    legend.classList.remove('hidden');
+    const warnings = analysis.quality.filter((c) => c.status === 'warn').length;
+
+    if (analysis.sizeMismatch) {
+      results.append(notice(
+        `The server read this photo at ${analysis.image_size[0]} x ${analysis.image_size[1]} px, but the browser shows it at ` +
+        `${img.naturalWidth} x ${img.naturalHeight} px. This usually means a rotation flag. The dots may be misplaced, so do not trust the numbers.`,
+        'bad'));
+    }
+
+    results.append(
+      h('div', { class: 'card' },
+        h('h2', {}, 'Photo quality'),
+        h('p', { class: 'muted' }, warnings
+          ? `${warnings} check${warnings === 1 ? '' : 's'} flagged. Flagged checks do not stop the analysis, but they make the numbers less trustworthy.`
+          : 'No check flagged. These are heuristics, not a guarantee.'),
+        h('ul', { class: 'plain quality' }, analysis.quality.map((c) =>
+          h('li', {},
+            h('span', {}, c.label, ': ', h('strong', {}, valueText(c.value, c.unit))),
+            qualityChip(c.status),
+            h('span', { class: 'note' }, c.note))))),
+
+      h('div', { class: 'card' },
+        h('h2', {}, 'Measurements'),
+        h('table', {}, summaryRows(defs, analysis)),
+        h('p', { class: 'muted' }, 'Definitions, formulas and landmark details are on the ',
+          h('a', { href: '#/measurements' }, 'Measurements page'), '.')),
+
+      h('div', { class: 'card' },
+        h('h2', {}, 'Read this first'),
+        h('ul', { class: 'bullets muted' }, analysis.notes.map((n) => h('li', {}, n)))));
+  }
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    if (!TYPES.includes(file.type)) return say('Please choose a JPEG or PNG photo.', true);
+    if (file.size > MAX_BYTES) return say('That photo is larger than 10 MB.', true);
+
+    const old = store.get().photoUrl;
+    if (old) URL.revokeObjectURL(old);
+    const url = URL.createObjectURL(file);
+    store.set({ photoUrl: url, photoFile: file, fileName: file.name, analysis: null });
+    goBtn.disabled = true;
+    say('Photo loaded. Press Analyze.');
+    showResults();
+    loadPhoto(url);
+  });
+
+  goBtn.addEventListener('click', async () => {
+    const { photoFile } = store.get();
+    if (!photoFile || !img) return;
+    goBtn.disabled = true;
+    progress.classList.remove('hidden');
+    say('Uploading and analysing...');
+    try {
+      const analysis = await analyzePhoto(photoFile);
+      analysis.sizeMismatch =
+        analysis.image_size[0] !== img.naturalWidth || analysis.image_size[1] !== img.naturalHeight;
+      store.set({ analysis });
+      paint();
+      showResults();
+      say('Done. Check that the dots sit on the right facial features before trusting the numbers.');
+    } catch (error) {
+      say(error.message, true);
+    } finally {
+      progress.classList.add('hidden');
+      goBtn.disabled = false;
+    }
+  });
+
+  root.append(
+    h('h1', {}, 'Face Analyzer'),
+    h('p', { class: 'lead' }, 'Upload a front-facing photo. The photo is analysed on this computer and is not saved.'),
+    h('div', { class: 'grid split' },
+      h('section', { class: 'card', 'aria-label': 'Photo' },
+        h('h2', {}, 'Photo'),
+        h('div', { class: 'row' }, fileInput, goBtn),
+        progress, status, stage, legend),
+      h('section', { 'aria-label': 'Results' }, results)));
+
+  const { photoUrl, analysis } = store.get();
+  showResults();
+  if (photoUrl) {
+    say(analysis ? 'Showing your last analysis.' : 'Photo loaded. Press Analyze.');
+    loadPhoto(photoUrl);
+  }
+}
+
+function summaryRows(defs, analysis) {
+  const rows = [];
+  let category = null;
+  for (const m of defs.measurements) {
+    if (m.category !== category) {
+      category = m.category;
+      rows.push(h('tr', { class: 'table-title' }, h('th', { colspan: 3 }, category)));
+    }
+    const value = getPath(analysis.measurements, m.value_path);
+    rows.push(h('tr', {},
+      h('th', { scope: 'row' }, m.name),
+      h('td', { class: 'num' }, valueText(value, shortUnit(m.unit))),
+      h('td', {}, statusChip(m.status, defs.status_labels))));
+  }
+  return rows;
+}

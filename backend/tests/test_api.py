@@ -33,11 +33,14 @@ class StubExtractor:
         v[33] = [-10, 2, 0]
         v[263] = [40, 3, 0]
         h, w = bgr.shape[:2]
+        xs = np.linspace(5, w - 5, 478)
+        ys = np.linspace(4, h - 4, 478)
         return {
             "vertices": v.tolist(),
-            "landmarks_2d": np.full((478, 2), 5.0).tolist(),
+            "landmarks_2d": np.stack([xs, ys], axis=1).tolist(),
             "image_size": [w, h],
             "ipd_pixels": 12.5,
+            "head_pose_deg": {"yaw": 2.0, "pitch": -1.0, "roll": 0.0},
         }
 
 
@@ -70,8 +73,50 @@ def test_analyze_returns_measurements_and_points():
     assert body["image_size"] == [30, 20]
     assert body["measurements"]["distances"]["intercanthal_width"] == 30.0
     assert len(body["points"]) == 11
-    assert {"name", "index", "x", "y"} <= set(body["points"][0])
+    assert {"name", "index", "x", "y", "group", "status"} <= set(body["points"][0])
+    assert len(body["all_landmarks"]) == 478
+    assert len(body["analysis_id"]) == 32
+    assert body["analyzed_at"].endswith("+00:00")
+    assert body["head_pose_deg"]["yaw"] == 2.0
     assert body["notes"]
+
+
+def test_analyze_includes_quality_checks():
+    body = post(make_client(StubExtractor()), png_bytes()).json()
+    ids = {c["id"] for c in body["quality"]}
+
+    assert {"resolution", "face_size", "yaw", "pitch", "roll", "brightness", "sharpness"} <= ids
+    assert all(c["status"] in {"ok", "warn", "info"} for c in body["quality"])
+
+
+def test_two_analyses_get_different_ids():
+    client = make_client(StubExtractor())
+    first = post(client, png_bytes()).json()["analysis_id"]
+    second = post(client, png_bytes()).json()["analysis_id"]
+
+    assert first != second
+
+
+def test_definitions_endpoint():
+    body = make_client(StubExtractor()).get("/api/definitions").json()
+
+    assert len(body["measurements"]) == 12
+    assert len(body["landmarks"]) == 11
+    assert set(body["status_labels"]) == {"approximate", "needs_verification", "unreliable"}
+
+
+def test_methodology_endpoint():
+    body = make_client(StubExtractor()).get("/api/methodology").json()
+
+    assert {"python", "mediapipe", "numpy", "opencv"} <= set(body["software"])
+    assert body["model"]["file"] == "face_landmarker.task"
+    assert body["calibration"] and body["coordinate_conventions"] and body["limitations"]
+
+
+def test_static_files_are_served():
+    client = make_client(StubExtractor())
+    assert client.get("/static/index.html").status_code == 200
+    assert client.get("/static/does-not-exist.js").status_code == 404
 
 
 def test_rejects_wrong_content_type():
