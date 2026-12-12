@@ -8,13 +8,6 @@ import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 
-# Works both as "python -m uvicorn backend.app.main:app" (from the repository
-# root) and as "python app/landmark_extractor.py photo.jpg" (from backend/).
-try:
-    from backend.app.geometry import rotation_to_euler_deg
-except ModuleNotFoundError:
-    from geometry import rotation_to_euler_deg
-
 # Built from this file's location, so it works from any folder
 # (the old default "models/face_landmarker.task" only worked from backend/).
 DEFAULT_MODEL_PATH = (
@@ -74,16 +67,12 @@ class CraniofacialLandmarkExtractor:
             dtype=np.float64,
         )
 
-        # --- the maths below is unchanged from your original code ---
-        head_pose = None
+        # --- everything below is unchanged from your original code ---
         if result.facial_transformation_matrixes:
             transform = np.array(result.facial_transformation_matrixes[0], dtype=np.float64)
             rotation = transform[:3, :3]
             u, _, vt = np.linalg.svd(rotation)
             pure_rot = u @ vt
-            # New: report how far the head is turned, for the quality checks.
-            if np.linalg.det(pure_rot) > 0:
-                head_pose = rotation_to_euler_deg(pure_rot)
             vertices = vertices @ pure_rot
 
         vertices -= vertices[1].copy()
@@ -95,7 +84,6 @@ class CraniofacialLandmarkExtractor:
             "num_landmarks": len(vertices),
             "estimated_scale_unit": "mm (IPD-normalized to 63.0mm)",
             "ipd_pixels": float(ipd),
-            "head_pose_deg": head_pose,
             "image_size": [int(w), int(h)],
             "landmarks_2d": np.round(landmarks_2d, 1).tolist(),
             "vertices": np.round(vertices, 4).tolist(),
