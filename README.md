@@ -10,7 +10,7 @@ A computer-vision project that finds facial landmarks in a photograph and calcul
 3. `backend/app/main.py` (FastAPI) serves the web app and `POST /analyze`. Reference data is served from `GET /api/definitions` and `GET /api/methodology`.
 4. `frontend/` is plain HTML, CSS and JavaScript (no build step), with one file per page in `frontend/js/pages/`.
 
-Uploaded photos are processed in memory and are not saved.
+The app does not save uploaded photos and decodes them in memory. The web framework may hold an upload larger than 1 MB in a temporary file while it is received.
 
 ## Run it (Windows PowerShell, from the repo root, venv active)
 ```powershell
