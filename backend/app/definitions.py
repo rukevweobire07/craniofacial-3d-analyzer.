@@ -264,7 +264,8 @@ CALIBRATION_NOTES = [
 ]
 
 PRIVACY_NOTES = [
-    "A photo is decoded in memory for the analysis and is not written to disk by the server.",
+    "The app does not save your photo. It is decoded in memory for the analysis.",
+    "While a photo larger than 1 MB is uploading, the web framework may hold it in a temporary file on this computer.",
     "The server listens on this computer only unless you change that.",
     "Results exist only in the open browser tab until saved sessions are built.",
 ]
