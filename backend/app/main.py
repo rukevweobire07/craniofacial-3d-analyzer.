@@ -7,7 +7,9 @@ Run from the repository root (the folder that contains backend/ and frontend/):
 
 then open http://127.0.0.1:8000 in a browser.
 
-Privacy: uploaded photos are decoded in memory and never written to disk.
+Privacy: the app never saves an uploaded photo and decodes it in memory.
+However, the web framework (Starlette) writes uploads larger than 1 MB to a
+temporary file while they are received. Its clean-up is not verified here.
 The server listens on this computer only (127.0.0.1) unless you change that.
 """
 
