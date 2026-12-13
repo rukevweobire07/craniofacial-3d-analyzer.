@@ -129,7 +129,7 @@ export default async function render(root) {
 
   root.append(
     h('h1', {}, 'Face Analyzer'),
-    h('p', { class: 'lead' }, 'Upload a front-facing photo. The photo is analysed on this computer and is not saved.'),
+    h('p', { class: 'lead' }, 'Upload a front-facing photo. The app analyses it on this computer and does not save it. A photo over 1 MB may be held in a temporary file by the web framework while it uploads.'),
     h('div', { class: 'grid split' },
       h('section', { class: 'card', 'aria-label': 'Photo' },
         h('h2', {}, 'Photo'),
