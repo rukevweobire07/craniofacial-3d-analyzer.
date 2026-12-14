@@ -9,7 +9,16 @@ export const DEFAULT_OPTIONS = {
   showLines: true,      // lines that show each measurement
   groups: { vertical: true, eyes: true, nose: true },
   highlight: '',        // a measurement id, or '' for all
+  candidates: {},       // diagnostic alar pairs to draw, by id (see below)
 };
+
+// Diagnostic only, not measurements. Landmark pairs that might mark the alar
+// points, drawn so a person can judge them against the photo.
+export const ALAR_CANDIDATES = [
+  { id: 'current', label: 'Current pair (48, 278)', a: 48, b: 278, color: '#ff4fd8' },
+  { id: 'b', label: 'Candidate B (129, 358)', a: 129, b: 358, color: '#33e0ff' },
+  { id: 'c', label: 'Candidate C (64, 294)', a: 64, b: 294, color: '#9dff4f' },
+];
 
 function activeLandmarks(defs, highlight) {
   if (!highlight) return null;
@@ -89,6 +98,25 @@ export function drawScene(canvas, img, analysis, defs, options) {
       }
     }
     ctx.globalAlpha = 1;
+  }
+
+  // Candidate alar pairs are drawn as rings, so they are not mistaken for the
+  // filled landmarks that the measurements use.
+  for (const pair of ALAR_CANDIDATES) {
+    if (!opts.candidates[pair.id]) continue;
+    const ends = [analysis.all_landmarks[pair.a], analysis.all_landmarks[pair.b]];
+    ctx.strokeStyle = pair.color;
+    ctx.lineWidth = Math.max(1, canvas.width / 600);
+    ctx.beginPath();
+    ctx.moveTo(ends[0][0], ends[0][1]);
+    ctx.lineTo(ends[1][0], ends[1][1]);
+    ctx.stroke();
+    for (const [x, y] of ends) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius * 1.6, 0, Math.PI * 2);
+      ctx.lineWidth = Math.max(1.5, radius / 2);
+      ctx.stroke();
+    }
   }
 }
 

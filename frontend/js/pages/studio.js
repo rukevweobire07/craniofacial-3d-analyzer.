@@ -1,7 +1,7 @@
 import { h, statusChip, emptyState } from '../ui.js';
 import * as store from '../store.js';
 import { getDefinitions } from '../api.js';
-import { drawScene, findNearest, DEFAULT_OPTIONS } from '../overlay.js';
+import { drawScene, findNearest, DEFAULT_OPTIONS, ALAR_CANDIDATES } from '../overlay.js';
 
 export default async function render(root) {
   const defs = await getDefinitions();
@@ -16,7 +16,7 @@ export default async function render(root) {
     return;
   }
 
-  const opts = { ...DEFAULT_OPTIONS, groups: { ...DEFAULT_OPTIONS.groups } };
+  const opts = { ...DEFAULT_OPTIONS, groups: { ...DEFAULT_OPTIONS.groups }, candidates: {} };
   const img = new Image();
   const canvas = h('canvas');
   const stage = h('div', { class: 'stage scroll' }, canvas);
@@ -56,6 +56,12 @@ export default async function render(root) {
       Object.entries(defs.groups).map(([key, g]) =>
         toggle(g.label, () => opts.groups[key], (v) => { opts.groups[key] = v; },
           h('span', { class: 'dot', style: `background:${g.color}` })))),
+    h('div', { class: 'card' },
+      h('h2', {}, 'Alar candidates (diagnostic)'),
+      h('p', { class: 'muted' }, 'Rings and lines only. These are not measurements. Zoom in and judge which pair sits on the outermost edge of each nostril wing.'),
+      ALAR_CANDIDATES.map((pair) =>
+        toggle(pair.label, () => Boolean(opts.candidates[pair.id]), (v) => { opts.candidates[pair.id] = v; },
+          h('span', { class: 'dot', style: `background:${pair.color}` })))),
     h('div', { class: 'card' },
       h('h2', {}, 'Highlight'),
       highlight,
