@@ -42,6 +42,11 @@ def _dist_3d(p1: np.ndarray, p2: np.ndarray) -> float:
     return float(np.linalg.norm(p1 - p2))
 
 
+def _vertical_dist(p1: np.ndarray, p2: np.ndarray) -> float:
+    """Height difference between two points (Y axis only)."""
+    return abs(float(p1[1] - p2[1]))
+
+
 def _canthal_tilt_deg(
     outer_pt: np.ndarray,
     inner_pt: np.ndarray
@@ -161,105 +166,43 @@ def compute_anthropometrics(vertices_list: Sequence) -> dict:
 
     v = _validate_vertices(vertices_list)
 
-    # --------------------------------------------------
-    # 1. VERTICAL FACIAL THIRDS
-    # --------------------------------------------------
+    # Every named landmark's coordinates, looked up once.
+    p = {name: v[index] for name, index in LANDMARKS.items()}
 
-    trichion = LANDMARKS["trichion_approx"]
-    glabella = LANDMARKS["glabella_approx"]
-    subnasale = LANDMARKS["subnasale_approx"]
-    menton = LANDMARKS["menton"]
+    # 1. Vertical facial thirds (height only, not full 3D distance).
+    upper_height = _vertical_dist(p["trichion_approx"], p["glabella_approx"])
+    mid_height = _vertical_dist(p["glabella_approx"], p["subnasale_approx"])
+    lower_height = _vertical_dist(p["subnasale_approx"], p["menton"])
+    total = upper_height + mid_height + lower_height
 
-    # These are vertical-axis distances, not full
-    # Euclidean distances between the landmarks.
+    def percent(height):
+        return round(height / total * 100, 2) if total > 1e-6 else None
 
-    upper_height = abs(
-        float(v[trichion, 1] - v[glabella, 1])
-    )
+    thirds_pct = {
+        "upper_third_pct": percent(upper_height),
+        "mid_third_pct": percent(mid_height),
+        "lower_third_pct": percent(lower_height),
+    }
 
-    mid_height = abs(
-        float(v[glabella, 1] - v[subnasale, 1])
-    )
-
-    lower_height = abs(
-        float(v[subnasale, 1] - v[menton, 1])
-    )
-
-    total_vertical = (
-        upper_height + mid_height + lower_height
-    )
-
-    if total_vertical > 1e-6:
-        thirds_pct = {
-            "upper_third_pct": round(
-                upper_height / total_vertical * 100, 2
-            ),
-            "mid_third_pct": round(
-                mid_height / total_vertical * 100, 2
-            ),
-            "lower_third_pct": round(
-                lower_height / total_vertical * 100, 2
-            ),
-        }
-    else:
-        thirds_pct = {
-            "upper_third_pct": None,
-            "mid_third_pct": None,
-            "lower_third_pct": None,
-        }
-
-    # --------------------------------------------------
-    # 2. INTERCANTHAL WIDTH
-    # --------------------------------------------------
-
-    right_inner = LANDMARKS["right_inner_canthus"]
-    left_inner = LANDMARKS["left_inner_canthus"]
-
+    # 2 and 3. Intercanthal width, alar base width and their ratio.
     intercanthal_width = _dist_3d(
-        v[right_inner],
-        v[left_inner]
+        p["right_inner_canthus"], p["left_inner_canthus"]
     )
-
-    # --------------------------------------------------
-    # 3. ALAR BASE WIDTH
-    # --------------------------------------------------
-
-    right_alar = LANDMARKS["right_alar_point"]
-    left_alar = LANDMARKS["left_alar_point"]
-
-    alar_width = _dist_3d(
-        v[right_alar],
-        v[left_alar]
-    )
-
-    # Avoid division by zero.
-
+    alar_width = _dist_3d(p["right_alar_point"], p["left_alar_point"])
     intercanthal_to_alar_ratio = (
         round(intercanthal_width / alar_width, 3)
         if alar_width > 1e-6
         else None
     )
 
-    # --------------------------------------------------
-    # 4. BILATERAL CANTHAL TILT
-    # --------------------------------------------------
-
-    right_outer = LANDMARKS["right_outer_canthus"]
-    left_outer = LANDMARKS["left_outer_canthus"]
-
+    # 4. Canthal tilt for each eye.
     right_eye_tilt_deg = _canthal_tilt_deg(
-        v[right_outer],
-        v[right_inner]
+        p["right_outer_canthus"], p["right_inner_canthus"]
     )
-
     left_eye_tilt_deg = _canthal_tilt_deg(
-        v[left_outer],
-        v[left_inner]
+        p["left_outer_canthus"], p["left_inner_canthus"]
     )
-
-    canthal_tilt_difference = abs(
-        right_eye_tilt_deg - left_eye_tilt_deg
-    )
+    canthal_tilt_difference = abs(right_eye_tilt_deg - left_eye_tilt_deg)
 
     # --------------------------------------------------
     # 5. OUTPUT
