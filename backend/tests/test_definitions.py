@@ -12,22 +12,43 @@ from backend.app.anthropometrics import LANDMARKS, compute_anthropometrics
 
 def synthetic_landmarks():
     v = np.zeros((478, 3))
-    v[10] = [0, 30, 0]
-    v[9] = [0, 20, 0]
-    v[2] = [0, 10, 0]
-    v[152] = [0, 0, 0]
-    v[133] = [0, 0, 0]
-    v[362] = [30, 0, 0]
-    v[48] = [0, 0, 0]
-    v[278] = [20, 0, 0]
-    v[33] = [-10, 2, 0]
-    v[263] = [40, 3, 0]
+    v[10] = [0, 30, 0]      # trichion_approx
+    v[9] = [0, 20, 0]       # glabella_approx
+    v[2] = [0, 10, 0]       # subnasale_approx
+    v[152] = [0, 0, 0]      # menton
+    v[133] = [0, 0, 0]      # right_inner_canthus
+    v[362] = [30, 0, 0]     # left_inner_canthus
+    v[48] = [0, 0, 0]       # right_alar_point
+    v[278] = [20, 0, 0]     # left_alar_point
+    v[33] = [-10, 2, 0]     # right_outer_canthus
+    v[263] = [40, 3, 0]     # left_outer_canthus
+
+    # PSL additions
+    v[468] = [-15, 0, 0]    # right_pupil
+    v[473] = [15, 0, 0]     # left_pupil
+    v[61] = [-5, -5, 0]     # right_mouth_corner
+    v[291] = [5, -5, 0]     # left_mouth_corner
+    v[13] = [-3, -2, 0]     # upper_lip_top
+    v[14] = [-2, -3, 0]     # upper_lip_bottom
+    v[17] = [-2, -7, 0]     # lower_lip_top
+    v[234] = [-20, 5, 0]    # right_zygion
+    v[454] = [20, 5, 0]     # left_zygion
+    v[172] = [-25, -5, 0]   # right_gonion
+    v[397] = [25, -5, 0]    # left_gonion
+    v[18] = [0, 8, 0]       # philtrum_top
+
+    # Eyelid landmarks for palpebral fissure
+    v[159] = [-10, 3, 0]    # right upper lid
+    v[145] = [-10, 1, 0]    # right lower lid
+    v[386] = [40, 4, 0]     # left upper lid
+    v[374] = [40, 2, 0]     # left lower lid
+
     return v
 
 
 def numeric_paths(result):
     paths = set()
-    for section in ("distances", "proportions", "angles_deg"):
+    for section in ("distances", "proportions", "angles_deg", "symmetry"):
         for key, value in result[section].items():
             if key != "unit":
                 paths.add((section, key))

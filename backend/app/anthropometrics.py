@@ -21,6 +21,20 @@ LANDMARKS = {
     "left_outer_canthus": 263,
     "right_alar_point": 48,
     "left_alar_point": 278,    # mirror of 48 (280 is on the cheek)
+
+    # PSL additions
+    "right_pupil": 468,
+    "left_pupil": 473,
+    "right_mouth_corner": 61,
+    "left_mouth_corner": 291,
+    "upper_lip_top": 13,
+    "upper_lip_bottom": 14,
+    "lower_lip_top": 17,
+    "right_zygion": 234,       # cheekbone prominence (approximate)
+    "left_zygion": 454,
+    "right_gonion": 172,       # jaw angle (approximate)
+    "left_gonion": 397,
+    "philtrum_top": 18,        # base of philtrum / columella
 }
 
 MIN_LANDMARK_COUNT = max(LANDMARKS.values()) + 1
@@ -162,6 +176,12 @@ def compute_anthropometrics(vertices_list: Sequence) -> dict:
         - Alar base width
         - Intercanthal-to-alar ratio
         - Bilateral canthal tilt
+        - Facial fifths (PSL)
+        - FWHR (PSL)
+        - Jaw/chin metrics (PSL)
+        - Palpebral fissure (PSL)
+        - Symmetry diffs (PSL)
+        - Midface ratio (PSL)
     """
 
     v = _validate_vertices(vertices_list)
@@ -205,7 +225,111 @@ def compute_anthropometrics(vertices_list: Sequence) -> dict:
     canthal_tilt_difference = abs(right_eye_tilt_deg - left_eye_tilt_deg)
 
     # --------------------------------------------------
-    # 5. OUTPUT
+    # PSL ADDITIONS
+    # --------------------------------------------------
+
+    # 5. Facial fifths: interpupillary, inner/outer intercanthal, nasal, bizygomatic
+    interpupillary_width = _dist_3d(p["right_pupil"], p["left_pupil"])
+    outer_intercanthal_width = _dist_3d(p["right_outer_canthus"], p["left_outer_canthus"])
+    nasal_width = alar_width  # same landmarks
+    bizygomatic_width = _dist_3d(p["right_zygion"], p["left_zygion"])
+
+    fifths = []
+    if interpupillary_width > 1e-6:
+        fifths = [
+            round(_dist_3d(p["right_outer_canthus"], p["right_pupil"]), 2),  # right 5th
+            round(_dist_3d(p["right_pupil"], p["right_inner_canthus"]), 2),  # right 4th
+            round(_dist_3d(p["right_inner_canthus"], p["left_inner_canthus"]), 2),  # middle 3rd
+            round(_dist_3d(p["left_inner_canthus"], p["left_pupil"]), 2),  # left 4th
+            round(_dist_3d(p["left_pupil"], p["left_outer_canthus"]), 2),  # left 5th
+        ]
+    fifths_ratio = (
+        [round(w / interpupillary_width * 100, 1) for w in fifths]
+        if interpupillary_width > 1e-6
+        else None
+    )
+
+    # 6. FWHR: bizygomatic width / upper face height (trichion to subnasale)
+    upper_face_height = _vertical_dist(p["trichion_approx"], p["subnasale_approx"])
+    fwh_ratio = (
+        round(bizygomatic_width / upper_face_height, 3)
+        if upper_face_height > 1e-6 and bizygomatic_width > 1e-6
+        else None
+    )
+
+    # 7. Jaw & Chin metrics
+    jaw_width = _dist_3d(p["right_gonion"], p["left_gonion"])
+    # Chin projection: menton to subnasale vertical (relative to midface)
+    chin_projection = _vertical_dist(p["subnasale_approx"], p["menton"])
+    # Chin projection ratio: lower third / mid third
+    chin_projection_ratio = (
+        round(lower_height / mid_height, 3)
+        if mid_height > 1e-6
+        else None
+    )
+    # Jaw angle: angle at gonion between menton and zygion (approximate 2D)
+    def _angle_at(p1, p2, p3):
+        """Angle at p2 formed by p1-p2-p3 (degrees)."""
+        v1 = np.array([p1[0] - p2[0], p1[1] - p2[1]])
+        v2 = np.array([p3[0] - p2[0], p3[1] - p2[1]])
+        n1 = np.linalg.norm(v1)
+        n2 = np.linalg.norm(v2)
+        if n1 < 1e-6 or n2 < 1e-6:
+            return None
+        cos_angle = np.clip(np.dot(v1, v2) / (n1 * n2), -1.0, 1.0)
+        return round(float(np.degrees(np.arccos(cos_angle))), 2)
+
+    right_jaw_angle = _angle_at(p["right_zygion"], p["right_gonion"], p["menton"])
+    left_jaw_angle = _angle_at(p["left_zygion"], p["left_gonion"], p["menton"])
+    mean_jaw_angle = (
+        round((right_jaw_angle + left_jaw_angle) / 2, 2)
+        if right_jaw_angle is not None and left_jaw_angle is not None
+        else None
+    )
+
+    # 8. Palpebral fissure proportions (eye openness)
+    # Upper lid: 159 (right), 386 (left); Lower lid: 145 (right), 374 (left)
+    # Using approximate indices - these are on the eyelid margin
+    right_palpebral_height = _vertical_dist(v[159], v[145]) if len(v) > 386 else None
+    left_palpebral_height = _vertical_dist(v[386], v[374]) if len(v) > 386 else None
+    right_palpebral_width = _dist_3d(v[33], v[133]) if len(v) > 386 else None  # outer to inner canthus
+    left_palpebral_width = _dist_3d(v[263], v[362]) if len(v) > 386 else None
+
+    right_fissure_ratio = (
+        round(right_palpebral_height / right_palpebral_width, 3)
+        if right_palpebral_height and right_palpebral_width and right_palpebral_width > 1e-6
+        else None
+    )
+    left_fissure_ratio = (
+        round(left_palpebral_height / left_palpebral_width, 3)
+        if left_palpebral_height and left_palpebral_width and left_palpebral_width > 1e-6
+        else None
+    )
+    mean_fissure_ratio = (
+        round((right_fissure_ratio + left_fissure_ratio) / 2, 3)
+        if right_fissure_ratio is not None and left_fissure_ratio is not None
+        else None
+    )
+
+    # 9. Symmetry diffs (absolute left-right differences)
+    symmetry = {
+        "canthal_tilt_diff": canthal_tilt_difference,
+        "eye_height_diff": round(abs(p["right_outer_canthus"][1] - p["left_outer_canthus"][1]), 2),
+        "mouth_corner_height_diff": round(abs(p["right_mouth_corner"][1] - p["left_mouth_corner"][1]), 2),
+        "jaw_width_diff": 0.0,  # placeholder: single jaw_width measure, diff always 0
+        "zygion_height_diff": round(abs(p["right_zygion"][1] - p["left_zygion"][1]), 2),
+        "gonion_height_diff": round(abs(p["right_gonion"][1] - p["left_gonion"][1]), 2),
+    }
+
+    # 10. Midface ratio: lower third / mid third (already in thirds_pct as ratio)
+    midface_ratio = (
+        round(lower_height / mid_height, 3)
+        if mid_height > 1e-6
+        else None
+    )
+
+    # --------------------------------------------------
+    # OUTPUT
     # --------------------------------------------------
 
     return {
@@ -216,22 +340,38 @@ def compute_anthropometrics(vertices_list: Sequence) -> dict:
             "lower_third_height": round(lower_height, 2),
             "intercanthal_width": round(intercanthal_width, 2),
             "alar_base_width": round(alar_width, 2),
+            "interpupillary_width": round(interpupillary_width, 2),
+            "outer_intercanthal_width": round(outer_intercanthal_width, 2),
+            "nasal_width": round(nasal_width, 2),
+            "bizygomatic_width": round(bizygomatic_width, 2),
+            "jaw_width": round(jaw_width, 2),
+            "chin_projection": round(chin_projection, 2),
+            "upper_face_height": round(upper_face_height, 2),
         },
 
         "proportions": {
             **thirds_pct,
-            "intercanthal_to_alar_ratio": (
-                intercanthal_to_alar_ratio
-            ),
+            "intercanthal_to_alar_ratio": intercanthal_to_alar_ratio,
+            "fifths": fifths,
+            "fifths_pct": fifths_ratio,
+            "fwh_ratio": fwh_ratio,
+            "chin_projection_ratio": chin_projection_ratio,
+            "midface_ratio": midface_ratio,
+            "right_palpebral_fissure_ratio": right_fissure_ratio,
+            "left_palpebral_fissure_ratio": left_fissure_ratio,
+            "mean_palpebral_fissure_ratio": mean_fissure_ratio,
         },
 
         "angles_deg": {
             "right_canthal_tilt": right_eye_tilt_deg,
             "left_canthal_tilt": left_eye_tilt_deg,
-            "canthal_tilt_diff": round(
-                canthal_tilt_difference, 2
-            ),
+            "canthal_tilt_diff": round(canthal_tilt_difference, 2),
+            "right_jaw_angle": right_jaw_angle,
+            "left_jaw_angle": left_jaw_angle,
+            "mean_jaw_angle": mean_jaw_angle,
         },
+
+        "symmetry": symmetry,
 
         "metadata": {
             "landmark_count": int(v.shape[0]),

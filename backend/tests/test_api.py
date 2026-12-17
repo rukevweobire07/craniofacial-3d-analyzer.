@@ -72,7 +72,7 @@ def test_analyze_returns_measurements_and_points():
     body = response.json()
     assert body["image_size"] == [30, 20]
     assert body["measurements"]["distances"]["intercanthal_width"] == 30.0
-    assert len(body["points"]) == 11
+    assert len(body["points"]) == 23
     assert {"name", "index", "x", "y", "group", "status"} <= set(body["points"][0])
     assert len(body["all_landmarks"]) == 478
     assert len(body["analysis_id"]) == 32
@@ -100,8 +100,8 @@ def test_two_analyses_get_different_ids():
 def test_definitions_endpoint():
     body = make_client(StubExtractor()).get("/api/definitions").json()
 
-    assert len(body["measurements"]) == 12
-    assert len(body["landmarks"]) == 11
+    assert len(body["measurements"]) == 36
+    assert len(body["landmarks"]) == 23
     assert set(body["status_labels"]) == {"approximate", "needs_verification", "unreliable"}
 
 
