@@ -142,7 +142,10 @@ def analyze(
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "Image is larger than 10 MB.")
 
-    bgr = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+    try:
+        bgr = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error:  # raised, not None, for empty files and too many pixels
+        bgr = None
     if bgr is None:
         raise HTTPException(400, "The file could not be read as an image.")
 

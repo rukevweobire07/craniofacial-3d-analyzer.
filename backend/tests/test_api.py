@@ -1,3 +1,6 @@
+import struct
+import zlib
+
 import cv2
 import numpy as np
 import pytest
@@ -126,6 +129,29 @@ def test_rejects_wrong_content_type():
 
 def test_rejects_corrupt_image():
     response = post(make_client(StubExtractor()), b"not an image")
+    assert response.status_code == 400
+
+
+def test_rejects_empty_file():
+    response = post(make_client(StubExtractor()), b"")
+    assert response.status_code == 400
+
+
+def test_rejects_image_with_too_many_pixels():
+    def chunk(kind, data):
+        crc = zlib.crc32(kind + data)
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", crc)
+
+    # A tiny PNG whose header claims 100000 x 100000 pixels.
+    header = struct.pack(">IIBBBBB", 100_000, 100_000, 8, 2, 0, 0, 0)
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(bytes(100)))
+        + chunk(b"IEND", b"")
+    )
+
+    response = post(make_client(StubExtractor()), png)
     assert response.status_code == 400
 
 
