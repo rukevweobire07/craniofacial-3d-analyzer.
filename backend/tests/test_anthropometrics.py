@@ -118,3 +118,14 @@ def test_zero_alar_width():
     result = compute_anthropometrics(v)
 
     assert result["proportions"]["intercanthal_to_alar_ratio"] is None
+
+
+def test_jaw_width_difference_is_unavailable():
+    v = make_test_landmarks()
+    v[172] = [-60, -5, 0]  # right gonion, far from the midline
+    v[397] = [20, -5, 0]   # left gonion, close to it
+
+    result = compute_anthropometrics(v)
+
+    # One jaw width cannot show a left-right difference, so it must not read as 0 mm.
+    assert result["symmetry"]["jaw_width_diff"] is None

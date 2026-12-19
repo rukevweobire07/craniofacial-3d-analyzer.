@@ -61,7 +61,10 @@ def test_every_value_path_exists_in_engine_output():
     for m in definitions.MEASUREMENTS:
         section, key = m["value_path"]
         assert key in result[section], m["id"]
-        assert result[section][key] is not None, m["id"]
+        if m["id"] == "symmetry_jaw_width_diff":
+            assert result[section][key] is None  # documented placeholder
+        else:
+            assert result[section][key] is not None, m["id"]
 
 
 def test_every_engine_output_is_defined():

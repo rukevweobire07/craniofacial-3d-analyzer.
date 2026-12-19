@@ -316,7 +316,7 @@ def compute_anthropometrics(vertices_list: Sequence) -> dict:
         "canthal_tilt_diff": canthal_tilt_difference,
         "eye_height_diff": round(abs(p["right_outer_canthus"][1] - p["left_outer_canthus"][1]), 2),
         "mouth_corner_height_diff": round(abs(p["right_mouth_corner"][1] - p["left_mouth_corner"][1]), 2),
-        "jaw_width_diff": 0.0,  # placeholder: single jaw_width measure, diff always 0
+        "jaw_width_diff": None,  # placeholder: a single jaw width has no left/right difference
         "zygion_height_diff": round(abs(p["right_zygion"][1] - p["left_zygion"][1]), 2),
         "gonion_height_diff": round(abs(p["right_gonion"][1] - p["left_gonion"][1]), 2),
     }
