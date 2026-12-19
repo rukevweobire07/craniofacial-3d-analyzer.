@@ -2,6 +2,13 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-19: Known-answer tests for the PSL distances and proportions
+
+- **Problem:** The PSL measurements added on 2026-12-17 were only checked for existing and being defined. Nothing checked that their numbers were right.
+- **Change:** Added a hand-made symmetric face (`conftest.py`) and nine tests with answers worked out by hand: eye widths, facial fifths, face width-to-height ratio, jaw width, chin projection, and the empty cases.
+- **Files:** `backend/tests/conftest.py`, `backend/tests/test_psl_measurements.py`.
+- **Tests:** Full suite passes. No application code changed.
+
 ## 2026-12-19: Report jaw width difference as unavailable
 
 - **Problem:** `jaw_width_diff` was hardcoded to `0.0`, so every face was shown and exported as having no jaw width difference, although its definition says the value is always None.
