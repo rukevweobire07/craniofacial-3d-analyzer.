@@ -2,6 +2,13 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-19: Known-answer tests for PSL angles, eye opening and symmetry
+
+- **Problem:** The jaw angles, eye-opening ratios and left/right height differences had no tests of their numbers.
+- **Change:** Seven tests on the hand-made face: right-angle and 45 degree jaw angles, an angle that cannot be calculated, eye-opening ratios, and height differences in either direction. The eyelid points are set by index because the engine reads them by index, not through `LANDMARKS`.
+- **Files:** `backend/tests/test_psl_angles_and_symmetry.py`.
+- **Tests:** Full suite passes. No application code changed.
+
 ## 2026-12-19: Known-answer tests for the PSL distances and proportions
 
 - **Problem:** The PSL measurements added on 2026-12-17 were only checked for existing and being defined. Nothing checked that their numbers were right.
