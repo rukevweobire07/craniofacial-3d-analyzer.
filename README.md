@@ -6,7 +6,7 @@ A computer-vision project that finds facial landmarks in a photograph and calcul
 
 ## How it works
 1. `backend/app/landmark_extractor.py` runs MediaPipe Face Landmarker (478 landmarks), removes head rotation using the face transformation matrix, centres on landmark 1 and scales by the pupil distance.
-2. `backend/app/anthropometrics.py` calculates the measurements.
+2. `backend/app/anthropometrics.py` calculates the measurements: the original set plus the experimental PSL set (facial fifths, face width-to-height ratio, jaw and chin, eye opening, left/right differences).
 3. `backend/app/main.py` (FastAPI) serves the web app and `POST /analyze`. Reference data is served from `GET /api/definitions` and `GET /api/methodology`.
 4. `frontend/` is plain HTML, CSS and JavaScript (no build step), with one file per page in `frontend/js/pages/`.
 
@@ -20,7 +20,13 @@ python -m uvicorn backend.app.main:app
 Open http://127.0.0.1:8000. Run the tests with `python -m pytest`.
 
 ## Pages
-Dashboard, Face Analyzer, Landmark Studio, Measurements and Settings and Methodology work now. Reports exports JSON and CSV (PDF is planned). Comparison, Facial Intelligence Map and Looksmax Lab are planned; the Lab shows which metrics are available and which are missing, with no scores yet.
+Dashboard, Face Analyzer, Landmark Studio, Measurements and Settings and Methodology work now. Reports exports JSON and CSV (PDF is planned). Comparison, Facial Intelligence Map and Looksmax Lab are planned. The Lab page still only lists which metrics are available and which are missing. A rating engine exists in `backend/app/looksmax.py` (entertainment only, tier names from Normie to Chad, no tier unless at least 4 metrics were calculated), but it is not connected to the app yet and its ranges are unsourced placeholders.
 
 ## Status
 Mathematical tests check the code, not the science. No accuracy validation against reference measurements has been done yet.
+
+## Known limitations
+- Several PSL outputs are the same calculation under two names: `nasal_width` and `alar_base_width`, `chin_projection` and `lower_third_height`, and `midface_ratio` and `chin_projection_ratio`. Any rating built on them must count each calculation once.
+- The face width-to-height ratio divides by the distance from the top of the face mesh to the base of the nose. The top of the mesh is not the hairline, so treat that ratio as unverified.
+- The alar width and every landmark marked "needs verification" are still being checked against photos.
+- The test suite checks the arithmetic on hand-made faces. It does not check accuracy on real photos. See `CHANGELOG.md` for the history of changes.

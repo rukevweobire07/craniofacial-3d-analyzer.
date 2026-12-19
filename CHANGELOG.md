@@ -2,6 +2,13 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-19: Document the PSL set, the Lab engine and the duplicate measurements
+
+- **Problem:** The README still described the Lab as listing metrics only and said nothing about the PSL measurements, the rating engine, or that three pairs of PSL outputs are the same calculation. A rating that counted each of them would overstate how many metrics it used.
+- **Change:** Updated "How it works" and "Pages", and added a "Known limitations" section. Facts were checked in the code: `looksmax.py` is not imported by the app, and the face width-to-height ratio reads the top-of-mesh landmark.
+- **Files:** `README.md`.
+- **Tests:** None needed. No code changed.
+
 ## 2026-12-19: Known-answer tests for PSL angles, eye opening and symmetry
 
 - **Problem:** The jaw angles, eye-opening ratios and left/right height differences had no tests of their numbers.
