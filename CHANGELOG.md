@@ -2,6 +2,13 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-20: Move head-rotation removal into a testable function
+
+- **Problem:** The step that turns the face back to frontal lived inside `extract_from_bgr`, which needs the MediaPipe model and a photo, so no test could reach it. The pose maths had only been checked by hand.
+- **Change:** Moved it, unchanged, into `remove_head_rotation` in `geometry.py`. The extractor now calls it. Behaviour is identical: the old and new code give the same points and head pose on 5,000 random matrices, including mirrored ones.
+- **Files:** `backend/app/geometry.py`, `backend/app/landmark_extractor.py`, `backend/tests/test_head_rotation.py`.
+- **Tests:** Seven new tests on synthetic points: identity, turning a face back, head pose, scale and shift ignored, distances kept, no matrix, input not changed. These check the maths and the row-vector convention, not real photos.
+
 ## 2026-12-19: Document the PSL set, the Lab engine and the duplicate measurements
 
 - **Problem:** The README still described the Lab as listing metrics only and said nothing about the PSL measurements, the rating engine, or that three pairs of PSL outputs are the same calculation. A rating that counted each of them would overstate how many metrics it used.

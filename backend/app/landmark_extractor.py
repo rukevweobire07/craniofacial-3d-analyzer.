@@ -11,9 +11,9 @@ from mediapipe.tasks.python import vision
 # Works both as "python -m uvicorn backend.app.main:app" (from the repository
 # root) and as "python app/landmark_extractor.py photo.jpg" (from backend/).
 try:
-    from backend.app.geometry import rotation_to_euler_deg
+    from backend.app.geometry import remove_head_rotation
 except ModuleNotFoundError:
-    from geometry import rotation_to_euler_deg
+    from geometry import remove_head_rotation
 
 # Built from this file's location, so it works from any folder
 # (the old default "models/face_landmarker.task" only worked from backend/).
@@ -74,17 +74,10 @@ class CraniofacialLandmarkExtractor:
             dtype=np.float64,
         )
 
-        # --- the maths below is unchanged from your original code ---
-        head_pose = None
+        transform = None
         if result.facial_transformation_matrixes:
-            transform = np.array(result.facial_transformation_matrixes[0], dtype=np.float64)
-            rotation = transform[:3, :3]
-            u, _, vt = np.linalg.svd(rotation)
-            pure_rot = u @ vt
-            # New: report how far the head is turned, for the quality checks.
-            if np.linalg.det(pure_rot) > 0:
-                head_pose = rotation_to_euler_deg(pure_rot)
-            vertices = vertices @ pure_rot
+            transform = result.facial_transformation_matrixes[0]
+        vertices, head_pose = remove_head_rotation(vertices, transform)
 
         vertices -= vertices[1].copy()
         ipd = np.linalg.norm(vertices[468] - vertices[473])

@@ -35,3 +35,29 @@ def rotation_to_euler_deg(rotation) -> dict:
         "pitch": round(float(pitch), 1) + 0.0,  # + 0.0 turns -0.0 into 0.0
         "roll": round(float(roll), 1) + 0.0,  # + 0.0 turns -0.0 into 0.0
     }
+
+
+def remove_head_rotation(vertices, transform):
+    """
+    Undo the head rotation in a set of landmark positions.
+
+    vertices   (N, 3) array: x right, y up, z toward the camera
+    transform  MediaPipe's 4x4 pose matrix, or None if there was none
+
+    Only the top-left 3x3 part is used. An SVD (u @ vt) turns it into the
+    nearest pure rotation, which drops any scale it carried. Points are rows,
+    so "vertices @ R" applies the inverse rotation and the face looks at the
+    camera. Returns (vertices, head_pose_deg); head_pose_deg is None when the
+    result is not a proper rotation.
+    """
+    if transform is None:
+        return vertices, None
+
+    rotation = np.asarray(transform, dtype=np.float64)[:3, :3]
+    u, _, vt = np.linalg.svd(rotation)
+    pure_rot = u @ vt
+
+    head_pose = None
+    if np.linalg.det(pure_rot) > 0:
+        head_pose = rotation_to_euler_deg(pure_rot)
+    return vertices @ pure_rot, head_pose
