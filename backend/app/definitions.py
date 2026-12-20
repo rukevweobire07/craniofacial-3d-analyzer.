@@ -623,6 +623,8 @@ COORDINATE_CONVENTIONS = [
     "Landmarks come from MediaPipe as fractions of the photo. They are converted to pixels, "
     "with y and z flipped so that up and toward-the-camera are positive.",
     "Head rotation is removed with the rotation part of MediaPipe's pose matrix, cleaned with SVD.",
+    "If that matrix is missing, contains invalid numbers or is a mirror image, no rotation is removed "
+    "and head turn is reported as unavailable, so a turned head then affects the numbers.",
     "The nose tip (landmark 1) is moved to the origin.",
     "MediaPipe's landmark z is relative and scaled like x. It is an estimate and is noisier than x and y.",
 ]

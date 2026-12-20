@@ -2,6 +2,13 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-20: Document how head rotation is handled
+
+- **Problem:** The Methodology page and README did not say what happens when the pose matrix cannot be used, nor that the rotation maths has only been tested on synthetic points.
+- **Change:** Added the rule to the coordinate conventions the server sends to the Methodology page, and a limitation to the README. Both statements match `remove_head_rotation` as tested.
+- **Files:** `backend/app/definitions.py`, `README.md`.
+- **Tests:** None needed for the wording. Full suite: 89 passed.
+
 ## 2026-12-20: Say what an unusable head pose means for the measurements
 
 - **Problem:** With no usable pose matrix the quality check said only that MediaPipe "returned no pose matrix". That is wrong for a matrix that was rejected, and it hid the consequence: head rotation is left in, so the numbers are less reliable.
