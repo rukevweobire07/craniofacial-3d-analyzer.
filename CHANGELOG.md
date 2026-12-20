@@ -2,6 +2,13 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-20: Never apply a mirrored or invalid head-pose matrix
+
+- **Problem:** If MediaPipe's pose matrix were a mirror image (negative determinant), the code skipped the head-pose report but still applied it, so the face was flipped left to right before every measurement. A matrix with invalid numbers would crash the SVD. Neither case has been seen on a real photo; the guard closes the gap listed in the project handover.
+- **Change:** `remove_head_rotation` now returns the points unchanged, with a head pose of `None`, when the matrix is missing, smaller than 3x3, contains invalid numbers, or is a mirror image.
+- **Files:** `backend/app/geometry.py`, `backend/tests/test_head_rotation.py`.
+- **Tests:** Three regression tests (mirror, invalid numbers, wrong size), all failing before the fix. Full suite: 89 passed.
+
 ## 2026-12-20: Move head-rotation removal into a testable function
 
 - **Problem:** The step that turns the face back to frontal lived inside `extract_from_bgr`, which needs the MediaPipe model and a photo, so no test could reach it. The pose maths had only been checked by hand.

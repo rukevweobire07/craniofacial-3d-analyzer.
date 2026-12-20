@@ -79,3 +79,31 @@ def test_the_input_points_are_not_changed(upright):
     remove_head_rotation(upright, pose_matrix(rot(10, 5, 2)))
 
     assert np.array_equal(upright, before)
+
+
+def test_a_mirrored_matrix_is_not_applied(upright):
+    # diag(-1, 1, 1) has determinant -1: it is a mirror image, not a rotation.
+    # Applying it would flip the face left to right.
+    mirror = pose_matrix(np.diag([-1.0, 1.0, 1.0]))
+
+    result, pose = remove_head_rotation(upright, mirror)
+
+    assert np.array_equal(result, upright)
+    assert pose is None
+
+
+def test_a_matrix_with_invalid_numbers_is_not_applied(upright):
+    bad = pose_matrix(rot(10, 0, 0))
+    bad[0, 0] = np.nan
+
+    result, pose = remove_head_rotation(upright, bad)
+
+    assert np.array_equal(result, upright)
+    assert pose is None
+
+
+def test_a_matrix_of_the_wrong_size_is_not_applied(upright):
+    result, pose = remove_head_rotation(upright, np.eye(2))
+
+    assert np.array_equal(result, upright)
+    assert pose is None

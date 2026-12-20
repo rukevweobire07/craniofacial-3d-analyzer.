@@ -47,17 +47,23 @@ def remove_head_rotation(vertices, transform):
     Only the top-left 3x3 part is used. An SVD (u @ vt) turns it into the
     nearest pure rotation, which drops any scale it carried. Points are rows,
     so "vertices @ R" applies the inverse rotation and the face looks at the
-    camera. Returns (vertices, head_pose_deg); head_pose_deg is None when the
-    result is not a proper rotation.
+    camera. Returns (vertices, head_pose_deg).
+
+    If there is no usable matrix (none given, smaller than 3x3, invalid
+    numbers, or a mirror image with determinant below zero) the points are
+    returned unchanged and head_pose_deg is None. A mirror image must never
+    be applied: it would flip the face left to right.
     """
     if transform is None:
         return vertices, None
 
     rotation = np.asarray(transform, dtype=np.float64)[:3, :3]
+    if rotation.shape != (3, 3) or not np.all(np.isfinite(rotation)):
+        return vertices, None
+
     u, _, vt = np.linalg.svd(rotation)
     pure_rot = u @ vt
+    if np.linalg.det(pure_rot) <= 0:
+        return vertices, None
 
-    head_pose = None
-    if np.linalg.det(pure_rot) > 0:
-        head_pose = rotation_to_euler_deg(pure_rot)
-    return vertices @ pure_rot, head_pose
+    return vertices @ pure_rot, rotation_to_euler_deg(pure_rot)
