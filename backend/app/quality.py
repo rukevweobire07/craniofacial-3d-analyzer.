@@ -87,7 +87,8 @@ def build_quality_checks(bgr, landmarks_2d, head_pose_deg) -> list:
     else:
         checks.append(_check(
             "head_pose", "Head pose", None, "", "info",
-            "MediaPipe returned no pose matrix for this photo.",
+            "No usable head-pose matrix was available for this photo, so head turn "
+            "was not checked and head rotation was not removed from the measurements.",
         ))
 
     # Work on the face region only, clamped to the photo.

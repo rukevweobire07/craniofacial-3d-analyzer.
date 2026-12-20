@@ -52,6 +52,8 @@ def test_missing_pose_is_reported_not_guessed():
     checks = by_id(build_quality_checks(photo(), landmarks(), None))
     assert checks["head_pose"]["status"] == "info"
     assert checks["head_pose"]["value"] is None
+    # The user must be told that the rotation was left in, not only that it is missing.
+    assert "not removed" in checks["head_pose"]["note"]
 
 
 def test_dark_and_bright_faces_are_flagged():

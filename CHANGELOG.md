@@ -2,6 +2,13 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-20: Say what an unusable head pose means for the measurements
+
+- **Problem:** With no usable pose matrix the quality check said only that MediaPipe "returned no pose matrix". That is wrong for a matrix that was rejected, and it hid the consequence: head rotation is left in, so the numbers are less reliable.
+- **Change:** The note now says the pose was not usable, head turn was not checked, and rotation was not removed. The check stays "info" (see the open decision in the checkpoint).
+- **Files:** `backend/app/quality.py`, `backend/tests/test_quality.py`.
+- **Tests:** The existing missing-pose test now also checks the note, and fails against the old text. Full suite: 89 passed.
+
 ## 2026-12-20: Never apply a mirrored or invalid head-pose matrix
 
 - **Problem:** If MediaPipe's pose matrix were a mirror image (negative determinant), the code skipped the head-pose report but still applied it, so the face was flipped left to right before every measurement. A matrix with invalid numbers would crash the SVD. Neither case has been seen on a real photo; the guard closes the gap listed in the project handover.
