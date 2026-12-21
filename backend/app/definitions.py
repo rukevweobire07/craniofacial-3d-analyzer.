@@ -406,7 +406,7 @@ MEASUREMENTS = [
         "lines": [["right_gonion", "left_gonion"]],
     },
     {
-        "id": "chin_projection", "name": "Chin projection (vertical)",
+        "id": "chin_projection", "name": "Chin projection (vertical)", "duplicate_of": "lower_third_height",
         "category": "PSL: Jaw & Chin", "unit": "mm (estimated)",
         "value_path": ["distances", "chin_projection"],
         "definition": "Vertical distance from subnasale to menton (lower third height).",
@@ -545,7 +545,7 @@ MEASUREMENTS = [
         "lines": [],
     },
     {
-        "id": "midface_ratio", "name": "Midface ratio (lower/mid third)",
+        "id": "midface_ratio", "name": "Midface ratio (lower/mid third)", "duplicate_of": "chin_projection_ratio",
         "category": "PSL: Midface", "unit": "ratio",
         "value_path": ["proportions", "midface_ratio"],
         "definition": "Lower third height divided by middle third height.",
@@ -569,7 +569,7 @@ MEASUREMENTS = [
         "lines": [["trichion_approx", "subnasale_approx"]],
     },
     {
-        "id": "nasal_width", "name": "Nasal width",
+        "id": "nasal_width", "name": "Nasal width", "duplicate_of": "alar_base_width",
         "category": "PSL: Facial Fifths", "unit": "mm (estimated)",
         "value_path": ["distances", "nasal_width"],
         "definition": "Alar base width (same landmarks).",
@@ -651,6 +651,18 @@ LIMITATIONS = [
     "One photo cannot show depth reliably. Treat the z axis and every distance as an estimate.",
     "Photo quality checks use heuristic limits that have not been validated.",
 ]
+
+
+def canonical_measurement_id(measurement_id: str) -> str:
+    """
+    The id of the measurement a value really comes from. Three PSL outputs
+    repeat an earlier one under another name (see "duplicate_of"); anything
+    that counts how many separate measurements were used must count them once.
+    """
+    for m in MEASUREMENTS:
+        if m["id"] == measurement_id:
+            return m.get("duplicate_of", measurement_id)
+    return measurement_id
 
 
 def landmark_table() -> list:

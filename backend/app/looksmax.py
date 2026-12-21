@@ -8,11 +8,14 @@ standards, and no score says anything about a person's worth.
 Rules built into the code:
   * a metric that could not be calculated is left out, never scored as poor;
   * a tier is given only when enough metrics were really calculated
-    (MIN_METRICS), otherwise the result says "insufficient";
+    (MIN_METRICS), otherwise the result says "insufficient". Metrics that
+    are the same value under two names count once;
   * nothing here infers race or gender, and nothing recommends surgery.
 """
 
 from typing import Optional
+
+from backend.app.definitions import canonical_measurement_id
 
 TIERS = ["Normie", "LTN", "MTN", "HTN", "Chadlite", "Chad"]
 MIN_METRICS = 4
@@ -68,7 +71,9 @@ def evaluate(measurements: dict, presets: Optional[dict] = None,
             "placeholder_range": bool(preset.get("placeholder")),
         })
 
-    used = len(rated)
+    # Two presets that read the same underlying value count once, so the
+    # minimum cannot be met by one measurement under two names.
+    used = len({canonical_measurement_id(m["id"]) for m in rated})
     result = {
         "mode": "entertainment",
         "metrics_used": used,
@@ -85,7 +90,7 @@ def evaluate(measurements: dict, presets: Optional[dict] = None,
         )
         return result
 
-    mean_index = sum(m["tier_index"] for m in rated) / used
+    mean_index = sum(m["tier_index"] for m in rated) / len(rated)
     result["tier"] = TIERS[int(round(mean_index))]
     result["message"] = (
         f"Entertainment only. Based on {used} metrics. Ranges are "

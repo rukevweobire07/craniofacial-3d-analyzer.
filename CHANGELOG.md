@@ -2,6 +2,34 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-21: The Lab counts a value once, whatever it is called
+
+- **Problem:** The Lab's rule is that a tier needs at least 4 calculated metrics. Presets for `alar_base_width` and `nasal_width` (the same number) would have counted as two, so the minimum could be met with fewer independent measurements than it claims.
+- **Change:** `evaluate()` counts metrics through `canonical_measurement_id()`. The tier is still the mean over the metrics that were rated. The Lab is still not connected to the app and its ranges are still placeholders; this only fixes the counting rule before it is wired in.
+- **Files:** `backend/app/looksmax.py`, `backend/tests/test_looksmax.py`.
+- **Tests:** Two new tests, both failing before the change: duplicates count once (used was 2, not 1), and a genuinely different second metric still meets the minimum (used was 3, not 2). Full suite: 97 passed.
+
+## 2026-12-21: Declare the three PSL outputs that repeat an earlier value
+
+- **Problem:** `nasal_width` equals `alar_base_width`, `chin_projection` equals `lower_third_height`, and `midface_ratio` equals `chin_projection_ratio` (found by comparing every output on a random face). Nothing in the definitions said so, so a rating or a count of "how many measurements" could count one value twice.
+- **Change:** Each copy has a `duplicate_of` field in `definitions.py`, and `canonical_measurement_id()` maps an id to the measurement it really comes from. The values and the API output are unchanged.
+- **Files:** `backend/app/definitions.py`, `backend/tests/test_duplicate_measurements.py`.
+- **Tests:** Four new tests: declared copies are equal, any two equal outputs must be declared (so a new accidental duplicate is caught), targets are real, and the id mapping. Full suite: 95 passed.
+
+## 2026-12-21: Missing facial fifths are None, not an empty list
+
+- **Problem:** When the pupils coincide, `fifths` came back as `[]` while `fifths_pct` came back as `None`. Every other unavailable value is `None`. The Measurements page shows `None` as "n/a" but `[]` as a blank, and the JSON and CSV exports differed between the two.
+- **Change:** `fifths` is `None` when it cannot be calculated, and `fifths_pct` follows it.
+- **Files:** `backend/app/anthropometrics.py`, `backend/tests/test_psl_measurements.py`.
+- **Tests:** A new test for coinciding pupils checks both values are `None`. It fails against the old code (`[] is None`).
+
+## 2026-12-21: Landmark Studio group checkboxes start ticked
+
+- **Problem:** The Studio makes one checkbox per group the server defines (7), but its starting options listed only 3 (vertical, eyes, nose). For the four PSL groups (pupils, mouth, jaw, cheek) the checkbox read an unset value, so it showed unticked while the points were drawn. The first click ticked a box that was already on, so it appeared to do nothing. Found by reading the code and confirmed by comparing the group names in `overlay.js` and `definitions.py`; not tried in a browser.
+- **Change:** `defaultGroups(defs)` in `overlay.js` builds the starting options from the groups the server sends, and the Studio uses it.
+- **Files:** `frontend/js/overlay.js`, `frontend/js/pages/studio.js`, `backend/tests/test_frontend_groups.py`.
+- **Tests:** One test runs the real `overlay.js` in Node and checks every server group starts ticked. It is skipped when Node is not installed. It fails without the change only because `defaultGroups` did not exist, so it guards the new function, not the old inline code.
+
 ## 2026-12-20: Document how head rotation is handled
 
 - **Problem:** The Methodology page and README did not say what happens when the pose matrix cannot be used, nor that the rotation maths has only been tested on synthetic points.

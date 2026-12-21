@@ -234,7 +234,7 @@ def compute_anthropometrics(vertices_list: Sequence) -> dict:
     nasal_width = alar_width  # same landmarks
     bizygomatic_width = _dist_3d(p["right_zygion"], p["left_zygion"])
 
-    fifths = []
+    fifths = None  # None, like every other missing value, when it cannot be calculated
     if interpupillary_width > 1e-6:
         fifths = [
             round(_dist_3d(p["right_outer_canthus"], p["right_pupil"]), 2),  # right 5th
@@ -245,7 +245,7 @@ def compute_anthropometrics(vertices_list: Sequence) -> dict:
         ]
     fifths_ratio = (
         [round(w / interpupillary_width * 100, 1) for w in fifths]
-        if interpupillary_width > 1e-6
+        if fifths is not None
         else None
     )
 

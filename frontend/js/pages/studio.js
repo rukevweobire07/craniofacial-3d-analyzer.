@@ -1,7 +1,7 @@
 import { h, statusChip, emptyState } from '../ui.js';
 import * as store from '../store.js';
 import { getDefinitions } from '../api.js';
-import { drawScene, findNearest, DEFAULT_OPTIONS, ALAR_CANDIDATES } from '../overlay.js';
+import { drawScene, findNearest, defaultGroups, DEFAULT_OPTIONS, ALAR_CANDIDATES } from '../overlay.js';
 
 export default async function render(root) {
   const defs = await getDefinitions();
@@ -16,7 +16,7 @@ export default async function render(root) {
     return;
   }
 
-  const opts = { ...DEFAULT_OPTIONS, groups: { ...DEFAULT_OPTIONS.groups }, candidates: {} };
+  const opts = { ...DEFAULT_OPTIONS, groups: defaultGroups(defs), candidates: {} };
   const img = new Image();
   const canvas = h('canvas');
   const stage = h('div', { class: 'stage scroll' }, canvas);

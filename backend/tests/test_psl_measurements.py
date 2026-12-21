@@ -32,6 +32,15 @@ def test_fifths_add_up_to_the_outer_intercanthal_width(psl_landmarks):
     assert sum(result["proportions"]["fifths"]) == result["distances"]["outer_intercanthal_width"]
 
 
+def test_fifths_are_none_not_empty_when_the_pupils_coincide(psl_landmarks):
+    psl_landmarks[473] = psl_landmarks[468]
+
+    proportions = compute_anthropometrics(psl_landmarks)["proportions"]
+
+    assert proportions["fifths"] is None
+    assert proportions["fifths_pct"] is None
+
+
 def test_fifths_percent_is_none_when_the_pupils_coincide(psl_landmarks):
     psl_landmarks[LANDMARKS["left_pupil"]] = psl_landmarks[LANDMARKS["right_pupil"]]
 

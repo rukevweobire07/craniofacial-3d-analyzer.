@@ -12,6 +12,12 @@ export const DEFAULT_OPTIONS = {
   candidates: {},       // diagnostic alar pairs to draw, by id (see below)
 };
 
+// One entry per group the server defines, all visible. The Studio builds its
+// toggles from the server's groups, so its starting state must cover them all.
+export function defaultGroups(defs) {
+  return Object.fromEntries(Object.keys(defs.groups).map((key) => [key, true]));
+}
+
 // Diagnostic only, not measurements. Landmark pairs that might mark the alar
 // points, drawn so a person can judge them against the photo.
 export const ALAR_CANDIDATES = [

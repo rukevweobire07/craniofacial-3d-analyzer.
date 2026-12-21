@@ -56,3 +56,26 @@ def test_placeholder_ranges_are_flagged():
     result = looksmax.evaluate(measurements())
 
     assert result["metrics"][0]["placeholder_range"] is True
+
+
+def duplicate_presets():
+    same = {"label": "x", "get": lambda m: 5.0, "cutoffs": [0, 1, 2, 3, 4]}
+    return {"alar_base_width": dict(same), "nasal_width": dict(same)}
+
+
+def test_the_same_value_under_two_names_counts_once():
+    result = looksmax.evaluate({}, presets=duplicate_presets(), min_metrics=2)
+
+    assert result["metrics_used"] == 1
+    assert result["tier"] is None
+    assert "Insufficient" in result["message"]
+
+
+def test_a_real_second_metric_still_meets_the_minimum():
+    presets = duplicate_presets()
+    presets["mean_canthal_tilt"] = {"label": "y", "get": lambda m: 5.0, "cutoffs": [0, 1, 2, 3, 4]}
+
+    result = looksmax.evaluate({}, presets=presets, min_metrics=2)
+
+    assert result["metrics_used"] == 2
+    assert result["tier"] == "Chad"
