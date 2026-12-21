@@ -18,7 +18,8 @@ export default async function render(root) {
 
   root.append(
     h('h1', {}, 'Dashboard'),
-    h('p', { class: 'lead' }, 'Research tool for estimating craniofacial measurements from a photo. Results are experimental and not clinically validated.'));
+    h('p', { class: 'lead' }, 'Research tool for estimating craniofacial measurements from a photo.'),
+    disclaimer());
 
   const system = h('div', { class: 'card' }, h('h2', {}, 'System status'));
   try {
@@ -62,6 +63,18 @@ export default async function render(root) {
       h('a', { class: 'card', href: `#/${route}` },
         h('strong', {}, title, h('span', { class: 'tag' }, state)),
         h('span', { class: 'muted' }, text)))));
+}
+
+// Shown first, before anything else on the page, so nobody meets a number
+// before they meet its limits.
+export function disclaimer() {
+  return h('section', { class: 'card disclaimer', 'aria-label': 'Read this first' },
+    h('h2', {}, 'Experimental research tool'),
+    h('ul', { class: 'bullets' },
+      h('li', {}, 'Not a medical device and not clinically validated.'),
+      h('li', {}, 'Distances are estimates in millimetres. They assume the distance between the pupils is 63 mm, so a different real pupil distance shifts every distance. Ratios and angles are not affected by that assumption.'),
+      h('li', {}, 'No measurement has been checked against reference measurements, and some landmark positions are still being verified.'),
+      h('li', {}, 'The app analyses your photo on this computer and does not save it.')));
 }
 
 function row(label, value) {

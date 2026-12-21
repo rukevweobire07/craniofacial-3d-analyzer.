@@ -2,6 +2,13 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-21: Put the limits first on the Dashboard
+
+- **Problem:** The only warning on the Dashboard was one sentence in the lead paragraph, plus a small badge in the top bar. A first-time visitor could read the status and session cards without meeting the main limits.
+- **Change:** A card titled "Experimental research tool" now comes straight after the page title, before System status. It says: not a medical device and not clinically validated; distances rest on a 63 mm pupil-distance assumption; nothing has been checked against reference measurements; the photo is analysed on this computer and not saved. The lead sentence no longer repeats the warning. Wording follows the existing README and Methodology text.
+- **Files:** `frontend/js/pages/dashboard.js`, `frontend/css/app.css`, `backend/tests/test_dashboard_disclaimer.py`.
+- **Tests:** Two tests run the real `dashboard.js` in Node with a fake document (skipped when Node is not installed): the card comes before the first grid, which holds System status, and its text names the four limits. Both fail before the change. Full suite: 107 passed.
+
 ## 2026-12-21: Make status chips make sense to a screen reader
 
 - **Problem:** The chips already show a word, so colour is not the only signal. But a screen reader read only that word out of context ("Check", "OK", "Info"), which says little, and read the measurement chips with no hint that they are a status. A review note said chips "use colour alone"; that was not accurate, and this change fixes the real gap.
