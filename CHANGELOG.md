@@ -2,6 +2,13 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-21: Name the type scale as CSS tokens
+
+- **Problem:** The five sizes the page uses most (page title 26px, card heading 15px, body 15px, nav and tag labels 11px, monospace 0.92em) were typed as plain numbers in several rules, so changing one meant hunting for it.
+- **Change:** Added `--text-page-title`, `--text-card-heading`, `--text-body`, `--text-label` and `--text-mono` to `:root` and used them in the six rules that had those values. The values are identical, so nothing looks different. The other sizes (12px, 13px and the two inline sizes in `studio.js` and `measurements.js`) have no token yet and are unchanged.
+- **Files:** `frontend/css/app.css`, `backend/tests/test_css_tokens.py`.
+- **Tests:** Three checks: every token is defined with its value, every token is used, and no `--text-*` variable is used without being defined. Two fail before the change. In headless Chrome the computed sizes of body, h1, card h2, nav label, tag and code were identical before and after. Full suite: 100 passed.
+
 ## 2026-12-21: The Lab counts a value once, whatever it is called
 
 - **Problem:** The Lab's rule is that a tier needs at least 4 calculated metrics. Presets for `alar_base_width` and `nasal_width` (the same number) would have counted as two, so the minimum could be met with fewer independent measurements than it claims.
