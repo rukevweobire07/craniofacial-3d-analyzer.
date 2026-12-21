@@ -2,6 +2,13 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-21: Make status chips make sense to a screen reader
+
+- **Problem:** The chips already show a word, so colour is not the only signal. But a screen reader read only that word out of context ("Check", "OK", "Info"), which says little, and read the measurement chips with no hint that they are a status. A review note said chips "use colour alone"; that was not accurate, and this change fixes the real gap.
+- **Change:** `statusChip` and `qualityChip` keep the same visible word and size, hide it from screen readers (`aria-hidden`), and add a visually hidden phrase they hear instead: "Status: Needs verification", "Check passed", "Check flagged", "For information only". Added the `.sr-only` utility class. In headless Chrome the chips had identical sizes before and after.
+- **Files:** `frontend/js/ui.js`, `frontend/css/app.css`, `backend/tests/test_chip_accessibility.py`, `backend/tests/js/fake_dom.mjs`.
+- **Tests:** Five tests run the real `ui.js` in Node with a small fake document (skipped when Node is not installed). Three fail before the change. This tests the markup, not a real screen reader, which still needs checking by hand. Full suite: 105 passed.
+
 ## 2026-12-21: Name the type scale as CSS tokens
 
 - **Problem:** The five sizes the page uses most (page title 26px, card heading 15px, body 15px, nav and tag labels 11px, monospace 0.92em) were typed as plain numbers in several rules, so changing one meant hunting for it.

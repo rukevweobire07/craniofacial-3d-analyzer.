@@ -22,15 +22,26 @@ export function getPath(object, path) {
   return path.reduce((node, key) => (node == null ? undefined : node[key]), object);
 }
 
+// The coloured dot is decoration, and the visible word alone ("Check", "OK")
+// means little when read out of context. So the visible word is hidden from
+// screen readers and replaced by a fuller phrase that only they hear.
+function chip(key, visible, spoken) {
+  return h('span', { class: `chip ${key}` },
+    h('span', { 'aria-hidden': 'true' }, visible),
+    h('span', { class: 'sr-only' }, spoken));
+}
+
 export function statusChip(key, labels) {
   const label = labels && labels[key] ? labels[key].label : key;
-  return h('span', { class: `chip ${key}` }, label);
+  return chip(key, label, `Status: ${label}`);
 }
 
 const QUALITY_TEXT = { ok: 'OK', warn: 'Check', info: 'Info' };
+const QUALITY_SPOKEN = { ok: 'Check passed', warn: 'Check flagged', info: 'For information only' };
 
 export function qualityChip(status) {
-  return h('span', { class: `chip ${status}` }, QUALITY_TEXT[status] || status);
+  const visible = QUALITY_TEXT[status] || status;
+  return chip(status, visible, QUALITY_SPOKEN[status] || visible);
 }
 
 // "mm (estimated)" -> "mm", "% of total height" -> "%", "degrees" -> "°", "ratio" -> "".
