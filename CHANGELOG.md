@@ -2,6 +2,13 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-21: Show placeholders while a photo is analysed
+
+- **Problem:** Pressing Analyze changed only a line of text and a thin progress bar, while the results area stayed empty or showed the previous run's content.
+- **Change:** While the request runs, the results area shows grey placeholder cards (the Panel Raised colour) and is marked `aria-busy`; the placeholders are hidden from screen readers. If the analysis fails, the normal results area comes back along with the error message. The pulse animation is switched off by the existing reduced-motion rule.
+- **Files:** `frontend/css/app.css`, `frontend/js/ui.js`, `frontend/js/pages/analyzer.js`, `backend/tests/test_loading_skeleton.py`.
+- **Tests:** Four tests (skipped when Node is not installed): the placeholder cards are hidden from screen readers, have the right number of bars, use the right colour and respect reduced motion. They fail before the change. The Analyzer wiring was checked by hand in headless Chrome against the real server, with a held request: the placeholders showed, the button was disabled, and after an error they were gone and the normal results area returned. Full suite: 111 passed.
+
 ## 2026-12-21: Put the limits first on the Dashboard
 
 - **Problem:** The only warning on the Dashboard was one sentence in the lead paragraph, plus a small badge in the top bar. A first-time visitor could read the status and session cards without meeting the main limits.

@@ -58,6 +58,17 @@ export function valueText(value, unit) {
   return unit === '%' || unit === '°' ? `${value}${unit}` : `${value} ${unit}`;
 }
 
+// Grey placeholder cards shown while a result is on its way. They are hidden
+// from screen readers (the status message and aria-busy say what is happening).
+export function skeletonCards(count = 2) {
+  return Array.from({ length: count }, () =>
+    h('div', { class: 'card', 'aria-hidden': 'true' },
+      h('div', { class: 'skeleton title' }),
+      h('div', { class: 'skeleton line' }),
+      h('div', { class: 'skeleton line' }),
+      h('div', { class: 'skeleton line short' })));
+}
+
 export function emptyState(title, text, href, linkText) {
   return h('div', { class: 'card empty' },
     h('h2', {}, title),

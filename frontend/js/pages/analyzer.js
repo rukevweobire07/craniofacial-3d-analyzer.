@@ -1,4 +1,4 @@
-import { h, getPath, statusChip, qualityChip, valueText, shortUnit, notice } from '../ui.js';
+import { h, getPath, statusChip, qualityChip, valueText, shortUnit, notice, skeletonCards } from '../ui.js';
 import * as store from '../store.js';
 import { analyzePhoto, getDefinitions } from '../api.js';
 import { drawScene } from '../overlay.js';
@@ -111,6 +111,8 @@ export default async function render(root) {
     goBtn.disabled = true;
     progress.classList.remove('hidden');
     say('Uploading and analysing...');
+    results.setAttribute('aria-busy', 'true');
+    results.replaceChildren(...skeletonCards());
     try {
       const analysis = await analyzePhoto(photoFile);
       analysis.sizeMismatch =
@@ -120,8 +122,10 @@ export default async function render(root) {
       showResults();
       say('Done. Check that the dots sit on the right facial features before trusting the numbers.');
     } catch (error) {
+      showResults();
       say(error.message, true);
     } finally {
+      results.removeAttribute('aria-busy');
       progress.classList.add('hidden');
       goBtn.disabled = false;
     }

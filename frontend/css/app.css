@@ -218,6 +218,11 @@ ul.bullets li { margin: 6px 0; }
   animation: slide 1.1s ease-in-out infinite;
 }
 @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+.skeleton { background: var(--panel-2); border-radius: 6px; animation: pulse 1.4s ease-in-out infinite; }
+.skeleton.title { width: 38%; height: 16px; margin-bottom: 16px; }
+.skeleton.line { height: 12px; margin-top: 12px; }
+.skeleton.line.short { width: 62%; }
+@keyframes pulse { 50% { opacity: 0.5; } }
 .status { margin: 12px 0 0; color: var(--muted); min-height: 1.4em; }
 .status.error { color: var(--bad); }
 
