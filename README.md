@@ -17,7 +17,7 @@ The app does not save uploaded photos and decodes them in memory. The web framew
 python -m pip install -r requirements.txt
 python -m uvicorn backend.app.main:app
 ```
-Open http://127.0.0.1:8000. Run the tests with `python -m pytest`.
+Open http://127.0.0.1:8000. Run the tests with `python -m pytest`. If Windows blocks MediaPipe with `WinError 4551`, see [docs/TROUBLESHOOTING-WINDOWS.md](docs/TROUBLESHOOTING-WINDOWS.md).
 
 ## Pages
 Dashboard, Face Analyzer, Landmark Studio, Measurements and Settings and Methodology work now. Reports exports JSON and CSV (PDF is planned). Comparison, Facial Intelligence Map and Looksmax Lab are planned. The Lab page still only lists which metrics are available and which are missing. A rating engine exists in `backend/app/looksmax.py` (entertainment only, tier names from Normie to Chad, no tier unless at least 4 metrics were calculated), but it is not connected to the app yet and its ranges are unsourced placeholders.

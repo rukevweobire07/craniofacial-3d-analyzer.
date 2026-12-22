@@ -2,6 +2,13 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-22: Document the Windows "blocked by Application Control" error
+
+- **Problem:** On some Windows computers MediaPipe fails to load with `WinError 4551` because an Application Control policy blocks one of its DLL files. The workarounds existed only as loose notes on one computer, so anyone who cloned the project and hit the error had nothing to follow.
+- **Change:** Added `docs/TROUBLESHOOTING-WINDOWS.md` and a link to it from the README run section. The options are ordered from least to most invasive: WSL first, then finding the blocking policy, a different MediaPipe version, a Defender exclusion, and turning off Smart App Control last with a warning that it cannot be re-enabled without a reset. Personal paths and unverified claims about which Windows update causes the block were left out.
+- **Files:** `docs/TROUBLESHOOTING-WINDOWS.md`, `README.md`.
+- **Tests:** None; documentation only. The WSL steps and the older MediaPipe version have not been run against this project from this write-up, and which policy applies on a given computer is not confirmed. Full suite unchanged: 119 passed.
+
 ## 2026-12-21: Show placeholders while a photo is analysed
 
 - **Problem:** Pressing Analyze changed only a line of text and a thin progress bar, while the results area stayed empty or showed the previous run's content.
