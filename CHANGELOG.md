@@ -9,6 +9,13 @@ Engineering journal, newest first. Each entry is added in the same commit as its
 - **Files:** `frontend/css/app.css`, `frontend/js/ui.js`, `frontend/js/pages/analyzer.js`, `backend/tests/test_loading_skeleton.py`.
 - **Tests:** Four tests (skipped when Node is not installed): the placeholder cards are hidden from screen readers, have the right number of bars, use the right colour and respect reduced motion. They fail before the change. The Analyzer wiring was checked by hand in headless Chrome against the real server, with a held request: the placeholders showed, the button was disabled, and after an error they were gone and the normal results area returned. Full suite: 111 passed.
 
+## 2026-12-22: Landmark Studio tooltip shows how far to trust each landmark
+
+- **Problem:** The Studio says wrong landmark positions are the most likely cause of wrong measurements, but the hover tooltip gave only the index and name. The status (Approximate, Needs verification, Unreliable) was in the table lower on the page, away from the photo where you judge the position.
+- **Change:** `landmarkTipText()` in `overlay.js` builds the tooltip text, and the Studio uses it. A named landmark now reads like "Landmark 10: Top of face mesh (trichion, approx.) (Unreliable)". A plain mesh point is unchanged and has no status.
+- **Files:** `frontend/js/overlay.js`, `frontend/js/pages/studio.js`, `backend/tests/test_landmark_tooltip.py`.
+- **Tests:** Four tests (skipped when Node is not installed): all 23 named landmarks show their real status, the hairline point says Unreliable, a mesh point has no status, and an unknown status is shown without brackets. They fail before the change because the function did not exist. The status labels come from `definitions.py`, so a new landmark is covered automatically. In headless Chrome, hovering the hairline point showed "(Unreliable)" and the nose tip "(Approximate)"; the analysis there was built by the real engine from a synthetic mesh, not from a real face photo. Full suite: 115 passed.
+
 ## 2026-12-21: Put the limits first on the Dashboard
 
 - **Problem:** The only warning on the Dashboard was one sentence in the lead paragraph, plus a small badge in the top bar. A first-time visitor could read the status and session cards without meeting the main limits.

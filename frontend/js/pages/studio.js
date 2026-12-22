@@ -1,7 +1,7 @@
 import { h, statusChip, emptyState } from '../ui.js';
 import * as store from '../store.js';
 import { getDefinitions } from '../api.js';
-import { drawScene, findNearest, defaultGroups, DEFAULT_OPTIONS, ALAR_CANDIDATES } from '../overlay.js';
+import { drawScene, findNearest, landmarkTipText, defaultGroups, DEFAULT_OPTIONS, ALAR_CANDIDATES } from '../overlay.js';
 
 export default async function render(root) {
   const defs = await getDefinitions();
@@ -84,7 +84,7 @@ export default async function render(root) {
   canvas.addEventListener('mousemove', (event) => {
     const near = findNearest(canvas, event, analysis, defs, opts);
     if (!near) return tip.classList.add('hidden');
-    tip.textContent = near.label ? `Landmark ${near.index}: ${near.label}` : `Mesh point ${near.index}`;
+    tip.textContent = landmarkTipText(near, defs);
     tip.style.left = `${event.clientX + 14}px`;
     tip.style.top = `${event.clientY + 14}px`;
     tip.classList.remove('hidden');

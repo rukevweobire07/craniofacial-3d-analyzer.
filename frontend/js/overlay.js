@@ -126,6 +126,16 @@ export function drawScene(canvas, img, analysis, defs, options) {
   }
 }
 
+// Words for the hover tooltip. A landmark named by the measurements also shows
+// how far to trust its position, because a wrong landmark is the most likely
+// cause of a wrong measurement. A plain mesh point has no status.
+export function landmarkTipText(near, defs) {
+  if (!near.label) return `Mesh point ${near.index}`;
+  const info = defs.landmarks.find((l) => l.index === near.index);
+  const status = info && defs.status_labels[info.status];
+  return `Landmark ${near.index}: ${near.label}${status ? ` (${status.label})` : ''}`;
+}
+
 // The landmark closest to the pointer, or null. Used for hover tooltips.
 export function findNearest(canvas, event, analysis, defs, options) {
   const opts = { ...DEFAULT_OPTIONS, ...options };
