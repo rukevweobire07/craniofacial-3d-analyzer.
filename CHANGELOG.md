@@ -9,6 +9,13 @@ Engineering journal, newest first. Each entry is added in the same commit as its
 - **Files:** `frontend/css/app.css`, `frontend/js/ui.js`, `frontend/js/pages/analyzer.js`, `backend/tests/test_loading_skeleton.py`.
 - **Tests:** Four tests (skipped when Node is not installed): the placeholder cards are hidden from screen readers, have the right number of bars, use the right colour and respect reduced motion. They fail before the change. The Analyzer wiring was checked by hand in headless Chrome against the real server, with a held request: the placeholders showed, the button was disabled, and after an error they were gone and the normal results area returned. Full suite: 111 passed.
 
+## 2026-12-22: Give the photo canvases a text description
+
+- **Problem:** The Analyzer and Studio draw the photo and landmarks on a `<canvas>`, which is only pixels. A screen reader announces it as nothing, so the main thing on the page had no text alternative. Confirmed by reading the code: neither canvas had a role or label.
+- **Change:** Both canvases now have `role="img"` and an `aria-label` from `canvasLabel()` in `overlay.js`: "Analyzed photo with facial landmarks overlay" once there is an analysis, and "Selected photo, not analyzed yet" before. The Analyzer updates it each time it redraws, so the label never claims an analysis that has not happened.
+- **Files:** `frontend/js/overlay.js`, `frontend/js/pages/analyzer.js`, `frontend/js/pages/studio.js`, `backend/tests/test_canvas_accessibility.py`.
+- **Tests:** Four tests render the real Analyzer and Studio pages in Node with a fake document (skipped when Node is not installed) and check the role and label before and after an analysis. They fail before the change. This describes the picture only; the landmark positions are still reachable by hover only, and a screen reader user cannot judge whether the dots sit on the face. Checking with a real screen reader is still needed. Full suite: 119 passed.
+
 ## 2026-12-22: Landmark Studio tooltip shows how far to trust each landmark
 
 - **Problem:** The Studio says wrong landmark positions are the most likely cause of wrong measurements, but the hover tooltip gave only the index and name. The status (Approximate, Needs verification, Unreliable) was in the table lower on the page, away from the photo where you judge the position.

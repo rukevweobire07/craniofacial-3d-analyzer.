@@ -126,6 +126,14 @@ export function drawScene(canvas, img, analysis, defs, options) {
   }
 }
 
+// What a screen reader is told about the photo canvas. A canvas is only
+// pixels, so without this it is announced as nothing at all.
+export function canvasLabel(analysis) {
+  return analysis
+    ? 'Analyzed photo with facial landmarks overlay'
+    : 'Selected photo, not analyzed yet';
+}
+
 // Words for the hover tooltip. A landmark named by the measurements also shows
 // how far to trust its position, because a wrong landmark is the most likely
 // cause of a wrong measurement. A plain mesh point has no status.

@@ -1,7 +1,7 @@
 import { h, getPath, statusChip, qualityChip, valueText, shortUnit, notice, skeletonCards } from '../ui.js';
 import * as store from '../store.js';
 import { analyzePhoto, getDefinitions } from '../api.js';
-import { drawScene } from '../overlay.js';
+import { drawScene, canvasLabel } from '../overlay.js';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const TYPES = ['image/jpeg', 'image/png'];
@@ -14,7 +14,7 @@ export default async function render(root) {
   const goBtn = h('button', { type: 'button', disabled: true }, 'Analyze');
   const progress = h('div', { class: 'progress hidden', 'aria-hidden': 'true' });
   const status = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
-  const canvas = h('canvas');
+  const canvas = h('canvas', { role: 'img', 'aria-label': canvasLabel(store.get().analysis) });
   const stage = h('div', { class: 'stage hidden' }, canvas);
   const legend = h('div', { class: 'legend hidden' },
     Object.values(defs.groups).map((g) =>
@@ -28,6 +28,7 @@ export default async function render(root) {
 
   function paint() {
     if (!img) return;
+    canvas.setAttribute('aria-label', canvasLabel(store.get().analysis));
     drawScene(canvas, img, store.get().analysis, defs, {});
   }
 
