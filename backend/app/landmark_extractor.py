@@ -11,9 +11,13 @@ from mediapipe.tasks.python import vision
 # Works both as "python -m uvicorn backend.app.main:app" (from the repository
 # root) and as "python app/landmark_extractor.py photo.jpg" (from backend/).
 try:
-    from backend.app.geometry import remove_head_rotation
+    from backend.app.geometry import (
+        REFERENCE_IPD_MM,
+        remove_head_rotation,
+        scale_to_reference_ipd,
+    )
 except ModuleNotFoundError:
-    from geometry import remove_head_rotation
+    from geometry import REFERENCE_IPD_MM, remove_head_rotation, scale_to_reference_ipd
 
 # Built from this file's location, so it works from any folder
 # (the old default "models/face_landmarker.task" only worked from backend/).
@@ -80,13 +84,13 @@ class CraniofacialLandmarkExtractor:
         vertices, head_pose = remove_head_rotation(vertices, transform)
 
         vertices -= vertices[1].copy()
-        ipd = np.linalg.norm(vertices[468] - vertices[473])
-        if ipd > 1e-6:
-            vertices = (vertices / ipd) * 63.0
+        # Raises CalibrationError (a ValueError, so HTTP 422) if no scale can
+        # be set, instead of returning unscaled numbers as if they were mm.
+        vertices, ipd = scale_to_reference_ipd(vertices)
 
         return {
             "num_landmarks": len(vertices),
-            "estimated_scale_unit": "mm (IPD-normalized to 63.0mm)",
+            "estimated_scale_unit": f"mm (IPD-normalized to {REFERENCE_IPD_MM}mm)",
             "ipd_pixels": float(ipd),
             "head_pose_deg": head_pose,
             "image_size": [int(w), int(h)],

@@ -163,6 +163,16 @@ def test_no_face_gives_422_with_message():
     assert "No face detected" in response.json()["detail"]
 
 
+def test_failed_calibration_gives_422_with_the_reason():
+    from backend.app.geometry import CalibrationError
+
+    error = CalibrationError("Cannot set the scale: the two iris centres are 0 pixels apart.")
+    response = post(make_client(StubExtractor(error=error)), png_bytes())
+
+    assert response.status_code == 422
+    assert "Cannot set the scale" in response.json()["detail"]
+
+
 def test_rejects_oversized_upload(monkeypatch):
     monkeypatch.setattr(main, "MAX_UPLOAD_BYTES", 10)
     response = post(make_client(StubExtractor()), png_bytes())

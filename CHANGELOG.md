@@ -9,6 +9,14 @@ Engineering journal, newest first. Each entry is added in the same commit as its
 - **Files:** `docs/TROUBLESHOOTING-WINDOWS.md`, `README.md`.
 - **Tests:** None; documentation only. The WSL steps and the older MediaPipe version have not been run against this project from this write-up, and which policy applies on a given computer is not confirmed. Full suite unchanged: 119 passed.
 
+## 2026-12-23: Refuse to analyse when the measurement scale cannot be set
+
+- **Problem:** The extractor scales the face so the two iris centres (landmarks 468 and 473) are 63 mm apart. If that distance was 0 or below 1e-6, it skipped the scaling and carried on, so the response held unscaled pixel-sized numbers that the interface labels as estimated millimetres. A NaN distance did the same, because `NaN > 1e-6` is false. Confirmed by running the old extractor on a fake detector: irises at the same point and a NaN iris coordinate both returned a normal result.
+- **Change:** `scale_to_reference_ipd()` in `geometry.py` (no MediaPipe in it, so it is easy to test) sets the scale and raises `CalibrationError` if the iris distance is not finite and above `MIN_IPD`, or if the iris coordinates are not finite. `CalibrationError` is a `ValueError`, so the existing handler in `main.py` already returns HTTP 422 with the message. The 63 mm figure is now the named constant `REFERENCE_IPD_MM`.
+- **Files:** `backend/app/geometry.py`, `backend/app/landmark_extractor.py`, `backend/tests/test_calibration.py`, `backend/tests/test_api.py`.
+- **Tests:** 20 new tests: a valid distance gives exactly 63 mm and every point gets the same factor; zero, near-zero and non-finite iris coordinates (NaN, +inf, -inf, each side) are refused with a message naming landmarks 468 and 473; the input array is not changed; a distance just above the limit is accepted; the real extractor, run with a stand-in detector, scales a normal face and stops on coincident or NaN irises (these two fail on the old extractor); the API returns 422 with the reason. Full suite: 139 passed.
+- **Limits:** This only stops an unusable scale. A usable but wrong scale (a real pupil distance that is not 63 mm, or an iris landmark placed badly) still gives plausible-looking numbers. The accepted minimum of 1e-6 is a numerical safety value, not an anatomical one.
+
 ## 2026-12-21: Show placeholders while a photo is analysed
 
 - **Problem:** Pressing Analyze changed only a line of text and a thin progress bar, while the results area stayed empty or showed the previous run's content.

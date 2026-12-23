@@ -5,6 +5,53 @@ are easy to test on their own.
 
 import numpy as np
 
+# The scale of every analysis is set by assuming this distance between the
+# two iris centres. It is an average, not a measurement of the person.
+REFERENCE_IPD_MM = 63.0
+# Iris centres closer than this (in image pixels) cannot set a scale.
+MIN_IPD = 1e-6
+IRIS_LANDMARKS = (468, 473)  # right and left iris centre
+
+
+class CalibrationError(ValueError):
+    """
+    The measurement scale could not be established.
+
+    A ValueError, so the web layer already answers it with HTTP 422.
+    """
+
+
+def scale_to_reference_ipd(vertices):
+    """
+    Scale the points so the two iris centres are REFERENCE_IPD_MM apart.
+
+    Returns (scaled_vertices, ipd) where ipd is the iris distance before
+    scaling. Raises CalibrationError if that distance is not a finite number
+    above MIN_IPD, because then the numbers would not be estimated
+    millimetres and must not be passed on as if they were.
+    """
+    v = np.asarray(vertices, dtype=np.float64)
+    a, b = IRIS_LANDMARKS
+    if v.ndim != 2 or v.shape[0] <= max(a, b) or v.shape[1] != 3:
+        raise CalibrationError(
+            f"Cannot set the scale: expected an (N, 3) landmark array that includes "
+            f"the iris landmarks {a} and {b}."
+        )
+    if not (np.all(np.isfinite(v[a])) and np.all(np.isfinite(v[b]))):
+        raise CalibrationError(
+            f"Cannot set the scale: the iris landmarks {a} and {b} contain "
+            "values that are not finite numbers."
+        )
+
+    ipd = float(np.linalg.norm(v[a] - v[b]))
+    if not np.isfinite(ipd) or ipd <= MIN_IPD:
+        raise CalibrationError(
+            f"Cannot set the scale: the two iris centres (landmarks {a} and {b}) are "
+            f"{ipd:.3g} pixels apart. The face may be too small, turned too far "
+            "from the camera, or the iris landmarks were not found reliably."
+        )
+    return (v / ipd) * REFERENCE_IPD_MM, ipd
+
 
 def rotation_to_euler_deg(rotation) -> dict:
     """
