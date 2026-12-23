@@ -1,6 +1,7 @@
 import json
+import math
 import sys
-from typing import Sequence
+from typing import Optional, Sequence
 
 import numpy as np
 
@@ -64,7 +65,7 @@ def _vertical_dist(p1: np.ndarray, p2: np.ndarray) -> float:
 def _canthal_tilt_deg(
     outer_pt: np.ndarray,
     inner_pt: np.ndarray
-) -> float:
+) -> Optional[float]:
     """
     Calculate canthal tilt in degrees.
 
@@ -81,10 +82,17 @@ def _canthal_tilt_deg(
 
     The horizontal distance is taken as an absolute value
     so that the calculation works for both eyes.
+
+    Returns None when the two points coincide in the image plane: the line
+    between them has no direction, and arctan2(0, 0) would silently return
+    0.0, which looks like a level eye.
     """
 
     dx = abs(float(outer_pt[0] - inner_pt[0]))
     dy = float(outer_pt[1] - inner_pt[1])
+
+    if math.hypot(dx, dy) <= 1e-6:
+        return None
 
     angle = np.degrees(np.arctan2(dy, dx))
 
@@ -222,7 +230,11 @@ def compute_anthropometrics(vertices_list: Sequence) -> dict:
     left_eye_tilt_deg = _canthal_tilt_deg(
         p["left_outer_canthus"], p["left_inner_canthus"]
     )
-    canthal_tilt_difference = abs(right_eye_tilt_deg - left_eye_tilt_deg)
+    canthal_tilt_difference = (
+        abs(right_eye_tilt_deg - left_eye_tilt_deg)
+        if right_eye_tilt_deg is not None and left_eye_tilt_deg is not None
+        else None
+    )
 
     # --------------------------------------------------
     # PSL ADDITIONS
@@ -365,7 +377,9 @@ def compute_anthropometrics(vertices_list: Sequence) -> dict:
         "angles_deg": {
             "right_canthal_tilt": right_eye_tilt_deg,
             "left_canthal_tilt": left_eye_tilt_deg,
-            "canthal_tilt_diff": round(canthal_tilt_difference, 2),
+            "canthal_tilt_diff": (
+                round(canthal_tilt_difference, 2) if canthal_tilt_difference is not None else None
+            ),
             "right_jaw_angle": right_jaw_angle,
             "left_jaw_angle": left_jaw_angle,
             "mean_jaw_angle": mean_jaw_angle,
