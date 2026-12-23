@@ -9,6 +9,14 @@ Engineering journal, newest first. Each entry is added in the same commit as its
 - **Files:** `docs/TROUBLESHOOTING-WINDOWS.md`, `README.md`.
 - **Tests:** None; documentation only. The WSL steps and the older MediaPipe version have not been run against this project from this write-up, and which policy applies on a given computer is not confirmed. Full suite unchanged: 119 passed.
 
+## 2026-12-23: Say how the measurement scale was set, in every analysis
+
+- **Problem:** The scale comes from assuming the iris centres are 63 mm apart, but a response only said that in the unit labels and in general notes on the Methodology page. The maths engine labels its own output `input_coordinate_units` and `inherited_from_input`, while the definitions say "mm (estimated)". Nothing in an analysis response said how the scale was set or that it is not a physical calibration.
+- **Change:** `/analyze` now returns a `calibration` object built by `calibration_metadata()` in `definitions.py`: the method, `status: "estimated"`, `physically_calibrated: false`, the unit, the reference landmarks (468 and 473), the assumed 63 mm, the iris distance measured in this photo, the resulting mm-per-pixel scale, a description of the scaling, and two lists: what the scale guarantees and what it does not. `/api/methodology` returns the same description without measured values as `calibration_model`. Existing fields, the engine's own unit and `calibration_status` are unchanged.
+- **Files:** `backend/app/definitions.py`, `backend/app/main.py`, `backend/tests/test_calibration_metadata.py`.
+- **Tests:** Ten tests: every analysis has the object; it says estimated and not physical; the landmark indices and 63 mm match the constants the extractor uses; the measured distance matches `ipd_pixels` and scale times distance gives back 63 mm; the limits are stated; the method description has no invented numbers; the old response fields and engine labels still exist; and the real extractor (with a stand-in detector) produces a mesh whose iris distance is what the metadata says. Full suite: 149 passed.
+- **Limits:** The Reports export does not include the new object yet; it still carries only the engine's `calibration_status`. The frontend does not display it. Neither is changed here.
+
 ## 2026-12-23: Refuse to analyse when the measurement scale cannot be set
 
 - **Problem:** The extractor scales the face so the two iris centres (landmarks 468 and 473) are 63 mm apart. If that distance was 0 or below 1e-6, it skipped the scaling and carried on, so the response held unscaled pixel-sized numbers that the interface labels as estimated millimetres. A NaN distance did the same, because `NaN > 1e-6` is false. Confirmed by running the old extractor on a fake detector: irises at the same point and a NaN iris coordinate both returned a normal result.

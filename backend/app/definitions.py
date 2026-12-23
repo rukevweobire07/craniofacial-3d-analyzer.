@@ -15,6 +15,7 @@ No landmark or measurement is clinically validated.
 """
 
 from backend.app.anthropometrics import LANDMARKS
+from backend.app.geometry import IRIS_LANDMARKS, REFERENCE_IPD_MM
 
 STATUS_LABELS = {
     "approximate": {
@@ -637,6 +638,46 @@ CALIBRATION_NOTES = [
     "Ratios, proportions and angles do not depend on that scale.",
     "No measurement has been calibrated against a physical reference or validated against clinical measurements.",
 ]
+
+def calibration_metadata(ipd_pixels=None):
+    """
+    How the measurement scale of one analysis was set, and what it does not
+    guarantee. Sent with every analysis, so the numbers carry their own caveat.
+
+    ipd_pixels is the iris distance found in the photo, before scaling. Left
+    out (None) it describes the method only, with no measured values.
+    The standalone maths engine is untouched: it still reports
+    "input_coordinate_units" and works on any coordinates it is given.
+    """
+    right, left = IRIS_LANDMARKS
+    measured = ipd_pixels is not None
+    return {
+        "method": "assumed_interpupillary_distance",
+        "status": "estimated",
+        "physically_calibrated": False,
+        "estimated_unit": "mm",
+        "reference_landmarks": [right, left],
+        "assumed_reference_distance_mm": REFERENCE_IPD_MM,
+        "measured_reference_distance_px": float(ipd_pixels) if measured else None,
+        "scale_mm_per_pixel": round(REFERENCE_IPD_MM / ipd_pixels, 6) if measured else None,
+        "scaling_method": (
+            f"After head rotation is removed, every landmark is multiplied by "
+            f"{REFERENCE_IPD_MM} mm divided by the distance between the two iris centres "
+            f"(landmarks {right} and {left}). The same factor applies to all three axes."
+        ),
+        "guarantees": [
+            "Ratios, proportions and angles do not depend on the scale.",
+            "Analysis stops with an error if the iris distance is zero, tiny or not a number.",
+        ],
+        "does_not_guarantee": [
+            f"That the person's real pupil distance is {REFERENCE_IPD_MM} mm. It is an assumed "
+            "average, and every absolute distance is wrong by the same percentage as that assumption.",
+            "That the iris landmarks sit exactly on the iris centres. They come from a model, "
+            "not from a physical measurement.",
+            "Agreement with any physical or clinical reference. None has been checked.",
+        ],
+    }
+
 
 PRIVACY_NOTES = [
     "The app does not save your photo. It is decoded in memory for the analysis.",
