@@ -1,0 +1,99 @@
+"""
+What the Reports page exports. Runs the real page in Node with a fake
+document and a real /analyze response from the backend, presses the download
+buttons and reads the files. Skipped when Node is not installed.
+"""
+
+import csv
+import io
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("httpx")
+
+from backend.tests.test_api import StubExtractor, make_client, png_bytes, post
+
+ROOT = Path(__file__).resolve().parents[2]
+FRONTEND = ROOT / "frontend" / "js"
+FAKE_DOM = (Path(__file__).parent / "js" / "fake_dom.mjs").as_uri()
+
+SCRIPT = """
+const [domUrl, jsRoot] = process.argv.slice(1);
+const input = JSON.parse((await import('node:fs')).readFileSync(0, 'utf8'));
+const dom = await import(domUrl);
+dom.installFakeDom();
+globalThis.setTimeout = () => 0;  // the page revokes the download link after a second
+globalThis.fetch = async (url) => ({
+  ok: true,
+  json: async () => (url.includes('methodology') ? input.methodology : input.definitions),
+});
+
+const saved = [];
+URL.createObjectURL = (blob) => { saved.push(blob); return 'blob:test'; };
+URL.revokeObjectURL = () => {};
+
+const store = await import(`${jsRoot}/store.js`);
+const reports = (await import(`${jsRoot}/pages/reports.js`)).default;
+
+async function exportFrom(analysis, buttonText) {
+  store.set({ analysis, definitions: null, methodology: null });
+  const root = document.createElement('div');
+  await reports(root);
+  const button = dom.findAll(root, (e) => e.tag === 'button' && dom.visibleText(e) === buttonText)[0];
+  saved.length = 0;
+  button.click();
+  return saved[0].text();
+}
+
+console.log(JSON.stringify({
+  json: await exportFrom(input.analysis, 'Download JSON'),
+  csv: await exportFrom(input.analysis, 'Download CSV'),
+}));
+"""
+
+
+@pytest.fixture(scope="module")
+def run():
+    if shutil.which("node") is None:
+        pytest.skip("Node is not installed")
+    client = make_client(StubExtractor())
+    analysis = post(client, png_bytes()).json()
+    payload = {
+        "analysis": analysis,
+        "definitions": client.get("/api/definitions").json(),
+        "methodology": client.get("/api/methodology").json(),
+    }
+    done = subprocess.run(
+        ["node", "--input-type=module", "-e", SCRIPT, FAKE_DOM, FRONTEND.as_uri()],
+        input=json.dumps(payload), capture_output=True, text=True, timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    out = json.loads(done.stdout)
+    return {"analysis": analysis, "definitions": payload["definitions"],
+            "json": json.loads(out["json"]), "csv": out["csv"]}
+
+
+def test_the_older_calibration_status_field_is_still_there(run):
+    assert run["json"]["calibration_status"] == "inherited_from_input"
+
+
+def test_the_other_export_fields_are_unchanged(run):
+    expected = {
+        "export_format", "analysis_id", "analyzed_at", "disclaimer", "software", "model",
+        "calibration_status", "image_size_px", "head_pose_deg",
+        "quality_checks", "measurements", "landmarks_used",
+    }
+    assert set(run["json"]) == expected
+    assert run["json"]["export_format"] == "craniofacial-analysis/1"
+    assert len(run["json"]["measurements"]) == len(run["definitions"]["measurements"])
+
+
+def test_the_csv_columns_are_unchanged(run):
+    rows = list(csv.reader(io.StringIO(run["csv"])))
+    assert rows[0] == ["analysis_id", "analyzed_at", "measurement_id", "name", "category",
+                       "value", "unit", "status", "calibration"]
+    assert len(rows) == 1 + len(run["definitions"]["measurements"])
