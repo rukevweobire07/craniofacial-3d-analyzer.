@@ -10,7 +10,9 @@ class El {
   }
   setAttribute(key, value) { this.attrs[key] = String(value); }
   getAttribute(key) { return key in this.attrs ? this.attrs[key] : null; }
-  addEventListener() {}
+  addEventListener(type, handler) { (this.listeners ||= {})[type] = handler; }
+  click() { if (this.listeners && this.listeners.click) this.listeners.click(); }
+  remove() {}
   append(...kids) { this.children.push(...kids); }
   replaceChildren(...kids) { this.children = []; this.append(...kids); }
   get classList() {
@@ -25,7 +27,7 @@ class El {
 }
 
 export function installFakeDom() {
-  globalThis.document = { createElement: (tag) => new El(tag) };
+  globalThis.document = { createElement: (tag) => new El(tag), body: new El('body') };
 }
 
 export function findAll(el, predicate, found = []) {
