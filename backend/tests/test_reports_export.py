@@ -1,7 +1,8 @@
 """
-What the Reports page exports. Runs the real page in Node with a fake
-document and a real /analyze response from the backend, presses the download
-buttons and reads the files. Skipped when Node is not installed.
+The JSON export must say how the measurement scale was set, so a saved file
+can be traced back to how its millimetres were produced. Runs the real
+Reports page in Node with a fake document and a real /analyze response from
+the backend. Skipped when Node is not installed.
 """
 
 import csv
@@ -49,8 +50,12 @@ async function exportFrom(analysis, buttonText) {
   return saved[0].text();
 }
 
+const withoutCalibration = { ...input.analysis };
+delete withoutCalibration.calibration;
+
 console.log(JSON.stringify({
   json: await exportFrom(input.analysis, 'Download JSON'),
+  oldAnalysisJson: await exportFrom(withoutCalibration, 'Download JSON'),
   csv: await exportFrom(input.analysis, 'Download CSV'),
 }));
 """
@@ -74,7 +79,16 @@ def run():
     assert done.returncode == 0, done.stderr
     out = json.loads(done.stdout)
     return {"analysis": analysis, "definitions": payload["definitions"],
-            "json": json.loads(out["json"]), "csv": out["csv"]}
+            "json": json.loads(out["json"]), "old": json.loads(out["oldAnalysisJson"]), "csv": out["csv"]}
+
+
+def test_the_json_export_carries_the_calibration_record(run):
+    exported = run["json"]["calibration"]
+    assert exported == run["analysis"]["calibration"]
+    assert exported["method"] == "assumed_interpupillary_distance"
+    assert exported["assumed_reference_distance_mm"] == 63.0
+    assert exported["physically_calibrated"] is False
+    assert exported["does_not_guarantee"]
 
 
 def test_the_older_calibration_status_field_is_still_there(run):
@@ -84,12 +98,17 @@ def test_the_older_calibration_status_field_is_still_there(run):
 def test_the_other_export_fields_are_unchanged(run):
     expected = {
         "export_format", "analysis_id", "analyzed_at", "disclaimer", "software", "model",
-        "calibration_status", "image_size_px", "head_pose_deg",
+        "calibration_status", "calibration", "image_size_px", "head_pose_deg",
         "quality_checks", "measurements", "landmarks_used",
     }
     assert set(run["json"]) == expected
     assert run["json"]["export_format"] == "craniofacial-analysis/1"
     assert len(run["json"]["measurements"]) == len(run["definitions"]["measurements"])
+
+
+def test_an_analysis_without_calibration_exports_null_instead_of_failing(run):
+    assert run["old"]["calibration"] is None
+    assert run["old"]["calibration_status"] == "inherited_from_input"
 
 
 def test_the_csv_columns_are_unchanged(run):

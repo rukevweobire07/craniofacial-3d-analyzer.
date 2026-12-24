@@ -42,6 +42,8 @@ export default async function render(root) {
       software: method.software,
       model: method.model,
       calibration_status: analysis.measurements.metadata.calibration_status,
+      // How the scale was set and what it does not guarantee (null for an older analysis without it).
+      calibration: analysis.calibration ?? null,
       image_size_px: analysis.image_size,
       head_pose_deg: analysis.head_pose_deg,
       quality_checks: analysis.quality,
