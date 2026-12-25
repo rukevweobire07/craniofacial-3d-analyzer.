@@ -54,6 +54,12 @@ export function shortUnit(unit) {
 
 export function valueText(value, unit) {
   if (value === null || value === undefined) return 'n/a';
+  // Several numbers (the facial fifths): separate values, so they can wrap on a narrow screen.
+  if (Array.isArray(value)) {
+    const mark = unit === '%' || unit === '°';
+    const parts = value.map((v) => (mark ? `${v}${unit}` : String(v)));
+    return parts.join(' \u00b7 ') + (!mark && unit ? ` ${unit}` : '');
+  }
   if (!unit) return String(value);
   return unit === '%' || unit === '°' ? `${value}${unit}` : `${value} ${unit}`;
 }

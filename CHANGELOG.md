@@ -9,6 +9,26 @@ Engineering journal, newest first. Each entry is added in the same commit as its
 - **Files:** `docs/TROUBLESHOOTING-WINDOWS.md`, `README.md`.
 - **Tests:** None; documentation only. The WSL steps and the older MediaPipe version have not been run against this project from this write-up, and which policy applies on a given computer is not confirmed. Full suite unchanged: 119 passed.
 
+## 2026-12-25: Stop the Analyzer results table overflowing the page
+
+The measurement table on the Analyzer page was wider than its card. On a
+1280 px screen it pushed the page 87 px sideways, and on a 390 px phone 185 px.
+Two causes: every value cell was forbidden from wrapping, and the table had no
+way to scroll inside its card. The five facial fifths also printed as one
+run-together string (`29.36,26.47,17.23,22.25,25.77 mm`).
+
+- The five fifths now read `29.36 · 26.47 · 17.23 · 22.25 · 25.77 mm`, one unit,
+  and that cell is allowed to wrap.
+- The table sits in a `.scroll-x` box, so a table that is too wide scrolls
+  inside its card instead of widening the page.
+- Status chips may wrap inside table cells.
+- Measured in headless Chrome: 0 px sideways overflow on all nine pages at
+  1280 px and 390 px (the Analyzer was 87 px and 185 px before).
+- Only the display changed. No API, export or measurement value changed.
+- Tests: `backend/tests/test_results_layout.py` (7 tests; 6 fail on the old code).
+  Layout was checked in Chrome once; the tests guard the cell text and the CSS
+  rules, not pixel widths.
+
 ## 2026-12-25: Fix the Analyzer page failing to open after a size-mismatch warning
 
 - **Problem:** When the server reads a photo at a different size than the browser shows it (usually a rotation flag), the analysis carries a warning. Opening the Face Analyzer again with such an analysis (leave the page and come back) failed with "This page could not be shown: Cannot read properties of null (reading 'naturalWidth')". Cause: the page builds the results before the photo has been loaded into an image object, and the warning text read the browser's photo size from that image. Reproduced in headless Chrome and with a fake document.

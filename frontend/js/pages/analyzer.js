@@ -83,7 +83,8 @@ export default async function render(root) {
 
       h('div', { class: 'card' },
         h('h2', {}, 'Measurements'),
-        h('table', {}, summaryRows(defs, analysis)),
+        // Scrolls inside the card if it ever has to, instead of widening the whole page.
+        h('div', { class: 'scroll-x' }, h('table', {}, summaryRows(defs, analysis))),
         h('p', { class: 'muted' }, 'Definitions, formulas and landmark details are on the ',
           h('a', { href: '#/measurements' }, 'Measurements page'), '.')),
 
@@ -165,7 +166,7 @@ function summaryRows(defs, analysis) {
     const value = getPath(analysis.measurements, m.value_path);
     rows.push(h('tr', {},
       h('th', { scope: 'row' }, m.name),
-      h('td', { class: 'num' }, valueText(value, shortUnit(m.unit))),
+      h('td', { class: Array.isArray(value) ? 'num multi' : 'num' }, valueText(value, shortUnit(m.unit))),
       h('td', {}, statusChip(m.status, defs.status_labels))));
   }
   return rows;
