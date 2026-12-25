@@ -2,45 +2,50 @@ import { h, qualityChip, notice } from '../ui.js';
 import * as store from '../store.js';
 import { getMethodology } from '../api.js';
 
-const PAGES = [
-  ['analyzer', 'Face Analyzer', 'Upload a photo and get landmarks and measurements.', 'Available'],
-  ['studio', 'Landmark Studio', 'Inspect every landmark on the photo.', 'Available'],
-  ['measurements', 'Measurements', 'Definitions, formulas and calibration.', 'Available'],
-  ['methodology', 'Settings and Methodology', 'Conventions, assumptions and software versions.', 'Available'],
-  ['reports', 'Reports', 'Export JSON and CSV. PDF is planned.', 'Partial'],
-  ['map', 'Facial Intelligence Map', 'Interactive regions and measurements.', 'Planned'],
-  ['comparison', 'Comparison', 'Compare saved sessions.', 'Planned'],
-  ['lab', 'Looksmax Lab', 'Separate entertainment mode.', 'Planned'],
+// Pages that exist, in the order a new user needs them.
+const AVAILABLE = [
+  ['analyzer', 'Face Analyzer', 'Upload a photo and get landmarks and measurements.'],
+  ['studio', 'Landmark Studio', 'Inspect every landmark on the photo.'],
+  ['measurements', 'Measurements', 'What each measurement means, its formula and how far to trust it.'],
+  ['reports', 'Reports', 'Export JSON and CSV (partly built: PDF is planned).'],
+  ['methodology', 'Settings and Methodology', 'Assumptions, software versions and the landmark model.'],
+];
+const NOT_BUILT = ['Facial Intelligence Map', 'Comparison', 'Looksmax Lab'];
+
+const STEPS = [
+  ['Choose a front-facing photo.', 'JPEG or PNG, up to 10 MB. It is analysed on this computer and not saved.'],
+  ['Check the dots.', 'They should sit on the eyes, nose, mouth and jaw. If they do not, the numbers mean nothing.'],
+  ['Read the results.', 'Start with the short summary. The label beside each number says how far to trust it.'],
 ];
 
 export default async function render(root) {
   const { analysis, fileName } = store.get();
 
-  root.append(
-    h('h1', {}, 'Dashboard'),
-    h('p', { class: 'lead' }, 'Research tool for estimating craniofacial measurements from a photo.'),
-    disclaimer());
-
-  const system = h('div', { class: 'card' }, h('h2', {}, 'System status'));
+  // Software versions and the model file are on the Methodology page. Here we only
+  // speak up if the server cannot be reached, because nothing else will work then.
+  let serverError = null;
   try {
-    const m = await getMethodology();
-    system.append(
-      h('p', { style: 'margin-top:0' }, h('span', { class: 'chip ok' }, 'Server running')),
-      h('table', {},
-        row('Landmark model', m.model.file),
-        row('Model fingerprint', m.model.sha256 ? m.model.sha256.slice(0, 16) : 'not found'),
-        row('MediaPipe', m.software.mediapipe || 'not found'),
-        row('Python', m.software.python)));
+    await getMethodology();
   } catch (error) {
-    system.append(h('p', {}, h('span', { class: 'chip bad' }, 'Server not reachable')),
-      h('p', { class: 'muted' }, error.message));
+    serverError = error;
   }
 
-  const session = h('div', { class: 'card' }, h('h2', {}, 'Current session'));
+  root.append(
+    h('h1', {}, 'Start here'),
+    h('p', { class: 'lead' }, 'Estimate face measurements from a photo. This is a research tool, so read the limits first.'),
+    ...(serverError ? [notice(serverError.message, 'bad')] : []),
+    disclaimer(),
+    h('section', { class: 'card first-steps', 'aria-label': 'What to do first' },
+      h('h2', {}, 'What to do first'),
+      h('ol', { class: 'steps' }, STEPS.map(([title, text]) =>
+        h('li', {}, h('strong', {}, title), ' ', h('span', { class: 'muted' }, text)))),
+      h('a', { class: 'btn', href: '#/analyzer' }, analysis ? 'Open your results' : 'Choose a photo')));
+
   if (analysis) {
     const counts = { ok: 0, warn: 0, info: 0 };
     analysis.quality.forEach((c) => { counts[c.status] += 1; });
-    session.append(
+    root.append(h('section', { class: 'card', 'aria-label': 'Current session' },
+      h('h2', {}, 'Your last analysis in this tab'),
       h('table', {},
         row('Photo', fileName || 'unnamed'),
         row('Analyzed at', analysis.analyzed_at.replace('T', ' ').replace('+00:00', ' UTC')),
@@ -49,20 +54,16 @@ export default async function render(root) {
         h('span', {}, `${counts.ok} `, qualityChip('ok'), '  '),
         h('span', {}, `${counts.warn} `, qualityChip('warn'), '  '),
         h('span', {}, `${counts.info} `, qualityChip('info'))),
-      h('a', { class: 'btn', href: '#/analyzer' }, 'Open results'));
-  } else {
-    session.append(
-      h('p', { class: 'muted', style: 'margin-top:0' }, 'No photo has been analyzed in this tab yet.'),
-      h('a', { class: 'btn', href: '#/analyzer' }, 'Analyze a photo'));
+      h('p', { class: 'muted' }, 'Results live only in this browser tab and are gone after a refresh.')));
   }
 
-  root.append(
-    h('div', { class: 'grid cols-2' }, system, session),
-    notice('Saved sessions are not built yet. An analysis lives only in this browser tab and is gone after a refresh. Recent sessions, Comparison and PDF reports depend on saving, so they come after it.'),
-    h('div', { class: 'grid cols-3' }, PAGES.map(([route, title, text, state]) =>
-      h('a', { class: 'card', href: `#/${route}` },
-        h('strong', {}, title, h('span', { class: 'tag' }, state)),
-        h('span', { class: 'muted' }, text)))));
+  root.append(h('section', { class: 'card', 'aria-label': 'Other pages' },
+    h('h2', {}, 'Other pages'),
+    h('ul', { class: 'plain pages' }, AVAILABLE.map(([route, title, text]) =>
+      h('li', {}, h('a', { href: `#/${route}` }, title), h('span', { class: 'muted' }, text)))),
+    h('p', { class: 'muted' },
+      `Not built yet: ${NOT_BUILT.join(', ')}. They need saved sessions, which do not exist yet, so ` +
+      'an analysis is kept only in this browser tab.')));
 }
 
 // Shown first, before anything else on the page, so nobody meets a number

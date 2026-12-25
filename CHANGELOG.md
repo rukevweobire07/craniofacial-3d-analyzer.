@@ -9,6 +9,33 @@ Engineering journal, newest first. Each entry is added in the same commit as its
 - **Files:** `docs/TROUBLESHOOTING-WINDOWS.md`, `README.md`.
 - **Tests:** None; documentation only. The WSL steps and the older MediaPipe version have not been run against this project from this write-up, and which policy applies on a given computer is not confirmed. Full suite unchanged: 119 passed.
 
+## 2026-12-25: Put "what to do first" ahead of system details
+
+The first page opened with a "System status" card (model file, fingerprint,
+MediaPipe and Python versions) and eight equal cards, four of them for pages
+that do not exist yet. The side menu mixed built and unbuilt pages. The page
+also leaned on a background glow, a gradient logo with a drop shadow and a
+slide-in on every page, which read as a template.
+
+- The first page is now "Start here". The limits notice stays first, then three
+  numbered steps (choose a photo, check the dots, read the results) with one
+  button, then a plain list of the pages that work.
+- Software versions, the model file and its fingerprint are no longer on the
+  first page. They were already on Settings and Methodology, which is where the
+  first page now points. If the server cannot be reached, the first page still
+  says so.
+- The side menu keeps pages that work under Analysis, Output and Reference.
+  Facial Intelligence Map, Comparison and Looksmax Lab sit last under "Not built
+  yet" (muted, without a tag each). Every route still exists.
+- Removed the background glow, the gradient and shadow on the logo, the
+  slide-in animation on each page and the hover lift on cards.
+- Frontend only. No API, export or measurement value changed.
+- Tests: `backend/tests/test_start_here.py` (9 tests; 7 fail on the old
+  frontend). `test_dashboard_disclaimer.py` now states the rule directly: the
+  limits come before the steps and before everything but the title and intro.
+  Checked in headless Chrome: no sideways overflow on any page at 1280 px or
+  390 px. Not tested: how a first-time user actually reads the page.
+
 ## 2026-12-25: Show each measurement once, in plain language
 
 The Analyzer listed about 45 measurements in one flat table under headings such

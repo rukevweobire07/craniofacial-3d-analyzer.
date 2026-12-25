@@ -53,12 +53,13 @@ def page():
     return json.loads(run.stdout)
 
 
-def test_disclaimer_comes_before_the_system_status_card(page):
+def test_disclaimer_comes_before_everything_but_the_title_and_intro(page):
     classes = [item["cls"] for item in page["order"]]
-    first_grid = next(i for i, c in enumerate(classes) if c.startswith("grid"))
     disclaimer = next(i for i, c in enumerate(classes) if "disclaimer" in c)
+    steps = next(i for i, c in enumerate(classes) if "first-steps" in c)
 
-    assert disclaimer < first_grid  # the grid holds "System status"
+    assert disclaimer < steps
+    assert [item["tag"] for item in page["order"][:disclaimer]] == ["h1", "p"]
 
 
 def test_disclaimer_states_the_limits_that_matter(page):

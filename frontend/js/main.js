@@ -3,7 +3,7 @@
 import { h } from './ui.js';
 
 const ROUTES = {
-  dashboard: { title: 'Dashboard', load: () => import('./pages/dashboard.js') },
+  dashboard: { title: 'Start here', load: () => import('./pages/dashboard.js') },
   analyzer: { title: 'Face Analyzer', load: () => import('./pages/analyzer.js') },
   studio: { title: 'Landmark Studio', load: () => import('./pages/studio.js') },
   measurements: { title: 'Measurements', load: () => import('./pages/measurements.js') },
