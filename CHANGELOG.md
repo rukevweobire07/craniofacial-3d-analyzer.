@@ -9,6 +9,14 @@ Engineering journal, newest first. Each entry is added in the same commit as its
 - **Files:** `docs/TROUBLESHOOTING-WINDOWS.md`, `README.md`.
 - **Tests:** None; documentation only. The WSL steps and the older MediaPipe version have not been run against this project from this write-up, and which policy applies on a given computer is not confirmed. Full suite unchanged: 119 passed.
 
+## 2026-12-25: Fix the Analyzer page failing to open after a size-mismatch warning
+
+- **Problem:** When the server reads a photo at a different size than the browser shows it (usually a rotation flag), the analysis carries a warning. Opening the Face Analyzer again with such an analysis (leave the page and come back) failed with "This page could not be shown: Cannot read properties of null (reading 'naturalWidth')". Cause: the page builds the results before the photo has been loaded into an image object, and the warning text read the browser's photo size from that image. Reproduced in headless Chrome and with a fake document.
+- **Change:** The browser's photo size is now stored on the analysis (`browserSize`) at the moment the analysis is made, and the warning reads it from there. If an analysis has no recorded size, the warning says "a different size" instead of failing. The warning wording is unchanged.
+- **Files:** `frontend/js/pages/analyzer.js`, `backend/tests/test_analyzer_revisit.py`.
+- **Tests:** Four tests open the real Analyzer page in Node with a photo that never finishes loading: the page opens with a size mismatch; the warning states both sizes; an analysis without a recorded browser size still opens; no warning appears when the sizes match. Three fail on the old page. Full suite: 324 passed.
+- **Limits:** This stops the crash. It does not fix the cause of a mismatch, and the warning still tells the user not to trust the numbers.
+
 ## 2026-12-24: Put the calibration record into the JSON export
 
 - **Problem:** The Reports page says every export carries the calibration status "so a number can be traced back to how it was produced". The JSON export's only calibration field was `calibration_status`, which copies the maths engine's generic label `inherited_from_input` and says nothing about where the millimetre scale came from. The `calibration` object that every analysis has carried since 2026-12-23 (method, assumed 63 mm, measured iris distance, "not physically calibrated", what the scale does not guarantee) was not exported, so a saved file could not be traced back to how its numbers were scaled.

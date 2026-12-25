@@ -61,9 +61,11 @@ export default async function render(root) {
     const warnings = analysis.quality.filter((c) => c.status === 'warn').length;
 
     if (analysis.sizeMismatch) {
+      const [bw, bh] = analysis.browserSize || [];
+      const browserText = bw ? `${bw} x ${bh} px` : 'a different size';
       results.append(notice(
         `The server read this photo at ${analysis.image_size[0]} x ${analysis.image_size[1]} px, but the browser shows it at ` +
-        `${img.naturalWidth} x ${img.naturalHeight} px. This usually means a rotation flag. The dots may be misplaced, so do not trust the numbers.`,
+        `${browserText}. This usually means a rotation flag. The dots may be misplaced, so do not trust the numbers.`,
         'bad'));
     }
 
@@ -116,8 +118,10 @@ export default async function render(root) {
     results.replaceChildren(...skeletonCards());
     try {
       const analysis = await analyzePhoto(photoFile);
+      // Kept on the analysis, so the warning can be shown later without the image.
+      analysis.browserSize = [img.naturalWidth, img.naturalHeight];
       analysis.sizeMismatch =
-        analysis.image_size[0] !== img.naturalWidth || analysis.image_size[1] !== img.naturalHeight;
+        analysis.image_size[0] !== analysis.browserSize[0] || analysis.image_size[1] !== analysis.browserSize[1];
       store.set({ analysis });
       paint();
       showResults();
