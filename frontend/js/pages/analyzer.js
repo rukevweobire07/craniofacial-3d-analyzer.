@@ -2,6 +2,7 @@ import { h, getPath, statusChip, qualityChip, valueText, shortUnit, notice, skel
 import * as store from '../store.js';
 import { analyzePhoto, getDefinitions } from '../api.js';
 import { drawScene, canvasLabel } from '../overlay.js';
+import { summaryGroups, plainName } from '../plain.js';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const TYPES = ['image/jpeg', 'image/png'];
@@ -81,12 +82,7 @@ export default async function render(root) {
             qualityChip(c.status),
             h('span', { class: 'note' }, c.note))))),
 
-      h('div', { class: 'card' },
-        h('h2', {}, 'Measurements'),
-        // Scrolls inside the card if it ever has to, instead of widening the whole page.
-        h('div', { class: 'scroll-x' }, h('table', {}, summaryRows(defs, analysis))),
-        h('p', { class: 'muted' }, 'Definitions, formulas and landmark details are on the ',
-          h('a', { href: '#/measurements' }, 'Measurements page'), '.')),
+      measurementsCard(defs, analysis),
 
       h('div', { class: 'card' },
         h('h2', {}, 'Read this first'),
@@ -155,6 +151,11 @@ export default async function render(root) {
   }
 }
 
+function valueCell(value, m) {
+  return h('td', { class: Array.isArray(value) ? 'num multi' : 'num' }, valueText(value, shortUnit(m.unit)));
+}
+
+// The full list: every measurement, technical names, grouped by category.
 function summaryRows(defs, analysis) {
   const rows = [];
   let category = null;
@@ -166,8 +167,33 @@ function summaryRows(defs, analysis) {
     const value = getPath(analysis.measurements, m.value_path);
     rows.push(h('tr', {},
       h('th', { scope: 'row' }, m.name),
-      h('td', { class: Array.isArray(value) ? 'num multi' : 'num' }, valueText(value, shortUnit(m.unit))),
+      valueCell(value, m),
       h('td', {}, statusChip(m.status, defs.status_labels))));
   }
   return rows;
+}
+
+// The short view: each measurement once, under a plain heading, with its warning chip.
+function measurementsCard(defs, analysis) {
+  const valueOf = (m) => getPath(analysis.measurements, m.value_path);
+  const { groups, left_out } = summaryGroups(defs, valueOf);
+  return h('div', { class: 'card' },
+    h('h2', {}, 'Measurements'),
+    h('p', { class: 'muted' },
+      'Rough estimates from one photo, not medical results. The label beside each number says how far to trust it.'),
+    groups.map((g) => h('section', { class: 'mgroup', 'aria-label': g.title },
+      h('h3', {}, g.title),
+      h('p', { class: 'muted' }, g.blurb),
+      h('div', { class: 'scroll-x' },
+        h('table', {}, g.items.map((m) => h('tr', {},
+          h('th', { scope: 'row' }, plainName(m)),
+          valueCell(valueOf(m), m),
+          h('td', {}, statusChip(m.status, defs.status_labels)))))))),
+    h('details', { class: 'all-measurements' },
+      h('summary', {}, `Show all ${defs.measurements.length} measurements with their technical names`),
+      h('p', { class: 'muted' },
+        `This list includes the ${left_out} that are repeats, old names or have no value in this photo.`),
+      h('div', { class: 'scroll-x' }, h('table', {}, summaryRows(defs, analysis)))),
+    h('p', { class: 'muted' }, 'Definitions, formulas and landmark details are on the ',
+      h('a', { href: '#/measurements' }, 'Measurements page'), '.'));
 }

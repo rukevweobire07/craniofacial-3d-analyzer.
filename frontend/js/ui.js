@@ -58,7 +58,7 @@ export function valueText(value, unit) {
   if (Array.isArray(value)) {
     const mark = unit === '%' || unit === '°';
     const parts = value.map((v) => (mark ? `${v}${unit}` : String(v)));
-    return parts.join(' \u00b7 ') + (!mark && unit ? ` ${unit}` : '');
+    return parts.join('\u00a0\u00b7 ') + (!mark && unit ? ` ${unit}` : '');
   }
   if (!unit) return String(value);
   return unit === '%' || unit === '°' ? `${value}${unit}` : `${value} ${unit}`;

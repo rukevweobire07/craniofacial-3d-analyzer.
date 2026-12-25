@@ -9,6 +9,31 @@ Engineering journal, newest first. Each entry is added in the same commit as its
 - **Files:** `docs/TROUBLESHOOTING-WINDOWS.md`, `README.md`.
 - **Tests:** None; documentation only. The WSL steps and the older MediaPipe version have not been run against this project from this write-up, and which policy applies on a given computer is not confirmed. Full suite unchanged: 119 passed.
 
+## 2026-12-25: Show each measurement once, in plain language
+
+The Analyzer listed about 45 measurements in one flat table under headings such
+as "PSL: FWHR", with repeats (the lower-to-middle height ratio and the canthal
+tilt difference each appeared twice, and alar width and nasal width were the
+same number). A first-time user had no way to tell which ones mattered.
+
+- The Analyzer now opens with a short summary under plain headings: Height of
+  the face, Width of the face, Eyes, Nose, Jaw and lower face, Left and right
+  balance. Each measurement appears once.
+- A few jargon names are reworded in the summary only (for example "Bizygomatic
+  width" is "Cheekbone width"). The names chosen in the 2026-12-23 naming audit
+  are left as they were.
+- The trust label (Approximate, Needs verification, Unreliable) stays beside
+  every number. Nothing that carries a warning is hidden.
+- The summary leaves out repeats, old names and measurements that have no value
+  in this photo. "Show all measurements" opens the full list with the technical
+  names, and it still holds every measurement.
+- Display text only. Measurement ids, API paths, the definitions endpoint and
+  exports are unchanged; no measurement value changed.
+- New file `frontend/js/plain.js` holds the grouping and the plain names.
+- Tests: `backend/tests/test_measurement_summary.py` (9 tests). Seven of them
+  fail on the old page. They run the real page in Node. They check structure and
+  text, not how it feels to a first-time user, which has not been tested.
+
 ## 2026-12-25: Stop the Analyzer results table overflowing the page
 
 The measurement table on the Analyzer page was wider than its card. On a

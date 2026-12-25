@@ -198,6 +198,11 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
 td.num.multi { white-space: normal; }
 td .chip { white-space: normal; }
 .scroll-x { overflow-x: auto; }
+.mgroup { margin-top: 18px; }
+.mgroup h3 { font-size: var(--text-card-heading); margin: 0 0 2px; }
+.mgroup p { margin: 0 0 6px; font-size: 13px; }
+.all-measurements { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+.all-measurements > summary { cursor: pointer; color: var(--accent); }
 .table-title th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; padding-top: 14px; }
 
 ul.plain { list-style: none; margin: 0; padding: 0; }

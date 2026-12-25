@@ -79,11 +79,11 @@ def run():
 
 
 def test_the_five_fifths_are_separate_numbers_with_one_unit(run):
-    assert run["fifths"]["text"] == "29.36 · 26.47 · 17.23 · 22.25 · 25.77 mm"
+    assert run["fifths"]["text"] == "29.36\u00a0· 26.47\u00a0· 17.23\u00a0· 22.25\u00a0· 25.77 mm"
 
 
 def test_the_percentage_fifths_carry_their_sign_each(run):
-    assert run["fifthsPct"]["text"] == "93.2% · 84% · 54.7% · 70.6% · 81.8%"
+    assert run["fifthsPct"]["text"] == "93.2%\u00a0· 84%\u00a0· 54.7%\u00a0· 70.6%\u00a0· 81.8%"
 
 
 def test_a_list_of_values_is_allowed_to_wrap_and_a_single_value_is_not(run):
