@@ -1,6 +1,7 @@
 import { h, qualityChip, notice } from '../ui.js';
 import * as store from '../store.js';
 import { getMethodology } from '../api.js';
+import { startFromFile } from '../session.js';
 
 // Pages that exist, in the order a new user needs them.
 const AVAILABLE = [
@@ -39,7 +40,8 @@ export default async function render(root) {
       h('h2', {}, 'What to do first'),
       h('ol', { class: 'steps' }, STEPS.map(([title, text]) =>
         h('li', {}, h('strong', {}, title), ' ', h('span', { class: 'muted' }, text)))),
-      h('a', { class: 'btn', href: '#/analyzer' }, analysis ? 'Open your results' : 'Choose a photo')));
+      photoPicker(),
+      analysis && h('a', { class: 'btn secondary', href: '#/analyzer' }, 'Open your results')));
 
   if (analysis) {
     const counts = { ok: 0, warn: 0, info: 0 };
@@ -76,6 +78,41 @@ export function disclaimer() {
       h('li', {}, 'Distances are estimates in millimetres. They assume the distance between the pupils is 63 mm, so a different real pupil distance shifts every distance. Ratios and angles are not affected by that assumption.'),
       h('li', {}, 'No measurement has been checked against reference measurements, and some landmark positions are still being verified.'),
       h('li', {}, 'The app analyses your photo on this computer and does not save it.')));
+}
+
+// Choose (or drop) a photo here and the analysis starts at once; the results open on the Analyzer.
+export function photoPicker() {
+  const status = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
+  const input = h('input', { type: 'file', accept: 'image/jpeg,image/png', class: 'sr-only', 'aria-label': 'Choose a face photo' });
+  const zone = h('label', { class: 'dropzone' },
+    input,
+    h('strong', {}, 'Choose a photo'),
+    h('span', { class: 'muted' }, 'or drop it here. JPEG or PNG, up to 10 MB.'));
+
+  async function go(file) {
+    zone.classList.add('busy');
+    status.className = 'status';
+    status.textContent = 'Uploading and analysing...';
+    const result = await startFromFile(file);
+    zone.classList.remove('busy');
+    if (result.ok) {
+      location.hash = '#/analyzer';
+    } else {
+      status.className = 'status error';
+      status.textContent = result.message;
+    }
+  }
+
+  input.addEventListener('change', () => { if (input.files[0]) go(input.files[0]); });
+  zone.addEventListener('dragover', (event) => { event.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    zone.classList.remove('over');
+    const file = event.dataTransfer && event.dataTransfer.files[0];
+    if (file) go(file);
+  });
+  return h('div', { class: 'picker' }, zone, status);
 }
 
 function row(label, value) {

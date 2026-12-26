@@ -63,7 +63,7 @@ def run():
     }
     done = subprocess.run(
         ["node", "--input-type=module", "-e", SCRIPT, FAKE_DOM, FRONTEND.as_uri()],
-        input=json.dumps(payload), capture_output=True, text=True, timeout=60,
+        input=json.dumps(payload), capture_output=True, text=True, encoding="utf-8", timeout=60,
     )
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout), payload["analysis"]

@@ -42,6 +42,7 @@ console.log(JSON.stringify({
   steps,
   links,
   classes: root.children.map((c) => c.className),
+  inputs: dom.findAll(root, (e) => e.tag === 'input').map((i) => ({ type: i.attrs.type, accept: i.attrs.accept })),
   alerts: dom.findAll(root, (e) => e.className.includes('notice')).map((n) => dom.visibleText(n)),
 }));
 """
@@ -71,8 +72,9 @@ def test_the_page_is_called_start_here_and_gives_three_steps_in_order(up):
     assert up["steps"][2].startswith("Read the results")
 
 
-def test_the_first_step_has_a_button_to_the_analyzer(up):
-    assert any(link["text"] == "Choose a photo" and link["href"] == "#/analyzer" for link in up["links"])
+def test_the_first_step_is_a_photo_chooser_that_starts_the_analysis(up):
+    assert up["inputs"] == [{"type": "file", "accept": "image/jpeg,image/png"}]
+    assert "Choose a photo" in up["all"]
 
 
 def test_developer_details_are_no_longer_on_the_first_page(up):

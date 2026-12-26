@@ -2,6 +2,28 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-26: Choose a photo straight from the Start page
+
+Starting an analysis took three steps on two pages: press the blue button on
+Start here, choose a file on the Analyzer, then press Analyze. The button only
+changed page.
+
+- Start here now has a drop zone. Click it, press Enter on it, or drop a photo
+  on it. The photo is analysed and the results open on the Analyzer.
+- A wrong file type, a photo over 10 MB, a server error and an unreachable
+  server each show their message on the Start page, and the page stays put.
+- The rules for choosing and analysing a photo (file types, the 10 MB limit,
+  what is remembered, keeping the browser's view of the photo size) now live in
+  one new file, `frontend/js/session.js`. The Analyzer uses it too, so the two
+  pages cannot drift apart. The Analyzer behaves as before.
+- The older Analyzer test file now reads Node's output as UTF-8, like the newer
+  ones, so the whole suite also passes under a non-UTF-8 Windows or Linux locale.
+- Frontend and tests only. No API, export or measurement value changed.
+- Tests: `backend/tests/test_start_upload.py` (10 tests, run in Node with a fake
+  network and image). Drag and drop is tested by calling the drop handler, not
+  by dragging in a real browser; choosing a file and a server error were also
+  checked once in headless Chrome.
+
 ## 2026-12-22: Document the Windows "blocked by Application Control" error
 
 - **Problem:** On some Windows computers MediaPipe fails to load with `WinError 4551` because an Application Control policy blocks one of its DLL files. The workarounds existed only as loose notes on one computer, so anyone who cloned the project and hit the error had nothing to follow.

@@ -1,11 +1,9 @@
 import { h, getPath, statusChip, qualityChip, valueText, shortUnit, notice, skeletonCards } from '../ui.js';
 import * as store from '../store.js';
-import { analyzePhoto, getDefinitions } from '../api.js';
+import { getDefinitions } from '../api.js';
 import { drawScene, canvasLabel } from '../overlay.js';
 import { summaryGroups, plainName } from '../plain.js';
-
-const MAX_BYTES = 10 * 1024 * 1024;
-const TYPES = ['image/jpeg', 'image/png'];
+import { checkPhoto, rememberPhoto, runAnalysis } from '../session.js';
 
 export default async function render(root) {
   const defs = await getDefinitions();
@@ -92,13 +90,10 @@ export default async function render(root) {
   fileInput.addEventListener('change', () => {
     const file = fileInput.files[0];
     if (!file) return;
-    if (!TYPES.includes(file.type)) return say('Please choose a JPEG or PNG photo.', true);
-    if (file.size > MAX_BYTES) return say('That photo is larger than 10 MB.', true);
+    const problem = checkPhoto(file);
+    if (problem) return say(problem, true);
 
-    const old = store.get().photoUrl;
-    if (old) URL.revokeObjectURL(old);
-    const url = URL.createObjectURL(file);
-    store.set({ photoUrl: url, photoFile: file, fileName: file.name, analysis: null });
+    const url = rememberPhoto(file);
     goBtn.disabled = true;
     say('Photo loaded. Press Analyze.');
     showResults();
@@ -114,12 +109,7 @@ export default async function render(root) {
     results.setAttribute('aria-busy', 'true');
     results.replaceChildren(...skeletonCards());
     try {
-      const analysis = await analyzePhoto(photoFile);
-      // Kept on the analysis, so the warning can be shown later without the image.
-      analysis.browserSize = [img.naturalWidth, img.naturalHeight];
-      analysis.sizeMismatch =
-        analysis.image_size[0] !== analysis.browserSize[0] || analysis.image_size[1] !== analysis.browserSize[1];
-      store.set({ analysis });
+      await runAnalysis(img);
       paint();
       showResults();
       say('Done. Check that the dots sit on the right facial features before trusting the numbers.');
