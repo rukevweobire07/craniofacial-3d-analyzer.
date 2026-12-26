@@ -3,9 +3,8 @@ import * as store from '../store.js';
 import { getMethodology } from '../api.js';
 import { startFromFile } from '../session.js';
 
-// Pages that exist, in the order a new user needs them.
-const AVAILABLE = [
-  ['analyzer', 'Face Analyzer', 'Upload a photo and get landmarks and measurements.'],
+// Other pages that work. The Analyzer is reached through the photo chooser above.
+const MORE = [
   ['studio', 'Landmark Studio', 'Inspect every landmark on the photo.'],
   ['measurements', 'Measurements', 'What each measurement means, its formula and how far to trust it.'],
   ['reports', 'Reports', 'Export JSON and CSV (partly built: PDF is planned).'],
@@ -14,7 +13,7 @@ const AVAILABLE = [
 const NOT_BUILT = ['Facial Intelligence Map', 'Comparison', 'Looksmax Lab'];
 
 const STEPS = [
-  ['Choose a front-facing photo.', 'JPEG or PNG, up to 10 MB. It is analysed on this computer and not saved.'],
+  ['Choose a front-facing photo.', 'It is analysed on this computer and not saved.'],
   ['Check the dots.', 'They should sit on the eyes, nose, mouth and jaw. If they do not, the numbers mean nothing.'],
   ['Read the results.', 'Start with the short summary. The label beside each number says how far to trust it.'],
 ];
@@ -22,7 +21,12 @@ const STEPS = [
 export default async function render(root) {
   // Redrawn after a failed upload, because starting an upload clears the old analysis.
   const summarySlot = h('div', {});
-  const drawSummary = () => summarySlot.replaceChildren(...(store.get().analysis ? [lastAnalysisCard(store.get())] : []));
+  const grid = h('div', { class: 'start-grid' });
+  const drawSummary = () => {
+    const has = Boolean(store.get().analysis);
+    summarySlot.replaceChildren(...(has ? [lastAnalysisCard(store.get())] : []));
+    if (has) grid.classList.add('two'); else grid.classList.remove('two');
+  };
   drawSummary();
 
   // Software versions and the model file are on the Methodology page. Here we only
@@ -39,21 +43,19 @@ export default async function render(root) {
     h('p', { class: 'lead' }, 'Estimate face measurements from a photo. This is a research tool, so read the limits first.'),
     ...(serverError ? [notice(serverError.message, 'bad')] : []),
     disclaimer(),
+    grid,
+    h('p', { class: 'more' }, 'Also: ',
+      MORE.flatMap(([route, title, text], i) =>
+        [i ? ' \u00b7 ' : '', h('a', { href: `#/${route}`, title: text }, title)]),
+      `. Not built yet: ${NOT_BUILT.join(', ')}. An analysis is kept only in this browser tab.`));
+  grid.append(
     h('section', { class: 'card first-steps', 'aria-label': 'What to do first' },
       h('h2', {}, 'What to do first'),
+      photoPicker({ onFail: drawSummary }),
       h('ol', { class: 'steps' }, STEPS.map(([title, text]) =>
         h('li', {}, h('strong', {}, title), ' ', h('span', { class: 'muted' }, text)))),
-      photoPicker({ onFail: drawSummary })));
-
-  root.append(summarySlot);
-
-  root.append(h('section', { class: 'card', 'aria-label': 'Other pages' },
-    h('h2', {}, 'Other pages'),
-    h('ul', { class: 'plain pages' }, AVAILABLE.map(([route, title, text]) =>
-      h('li', {}, h('a', { href: `#/${route}` }, title), h('span', { class: 'muted' }, text)))),
-    h('p', { class: 'muted' },
-      `Not built yet: ${NOT_BUILT.join(', ')}. They need saved sessions, which do not exist yet, so ` +
-      'an analysis is kept only in this browser tab.')));
+      h('p', { class: 'muted' }, 'Prefer the full page? ', h('a', { href: '#/analyzer' }, 'Open the Face Analyzer'), '.')),
+    summarySlot);
 }
 
 // Shown first, before anything else on the page, so nobody meets a number
@@ -63,9 +65,9 @@ export function disclaimer() {
     h('h2', {}, 'Experimental research tool'),
     h('ul', { class: 'bullets' },
       h('li', {}, 'Not a medical device and not clinically validated.'),
-      h('li', {}, 'Distances are estimates in millimetres. They assume the distance between the pupils is 63 mm, so a different real pupil distance shifts every distance. Ratios and angles are not affected by that assumption.'),
-      h('li', {}, 'No measurement has been checked against reference measurements, and some landmark positions are still being verified.'),
-      h('li', {}, 'The app analyses your photo on this computer and does not save it.')));
+      h('li', {}, 'Distances are estimates in millimetres and assume the pupils are 63 mm apart, so a different real distance shifts every distance. Ratios and angles are not affected.'),
+      h('li', {}, 'Nothing has been checked against reference measurements, and some landmark positions are still being verified.'),
+      h('li', {}, 'Your photo is analysed on this computer and the app does not save it.')));
 }
 
 // Choose (or drop) a photo here and the analysis starts at once; the results open on the Analyzer.

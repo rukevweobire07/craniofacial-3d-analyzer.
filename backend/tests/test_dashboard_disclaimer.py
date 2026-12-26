@@ -47,7 +47,7 @@ def page():
         pytest.skip("Node is not installed")
     run = subprocess.run(
         ["node", "--input-type=module", "-e", SCRIPT, DASHBOARD, FAKE_DOM],
-        capture_output=True, text=True, timeout=30,
+        capture_output=True, text=True, encoding="utf-8", timeout=30,
     )
     assert run.returncode == 0, run.stderr
     return json.loads(run.stdout)
@@ -56,7 +56,7 @@ def page():
 def test_disclaimer_comes_before_everything_but_the_title_and_intro(page):
     classes = [item["cls"] for item in page["order"]]
     disclaimer = next(i for i, c in enumerate(classes) if "disclaimer" in c)
-    steps = next(i for i, c in enumerate(classes) if "first-steps" in c)
+    steps = next(i for i, c in enumerate(classes) if "start-grid" in c)
 
     assert disclaimer < steps
     assert [item["tag"] for item in page["order"][:disclaimer]] == ["h1", "p"]

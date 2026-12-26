@@ -288,9 +288,6 @@ ul.bullets li { margin: 6px 0; }
 .nav a.unbuilt { color: var(--muted); }
 ol.steps { margin: 0 0 16px; padding-left: 1.4em; }
 ol.steps li { padding: 4px 0; }
-ul.pages li { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; }
-ul.pages li a { min-width: 15em; }
-ul.pages + p { margin-top: 12px; }
 .page > section.card { margin-bottom: 18px; }
 
 .dropzone {
@@ -309,3 +306,13 @@ ul.pages + p { margin-top: 12px; }
 .quality-line.flagged { color: var(--warn); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .last-analysis { margin-bottom: 18px; }
+.start-grid { display: grid; gap: 18px; align-items: start; margin-bottom: 18px; }
+.start-grid > * { min-width: 0; }
+.start-grid .card { margin-bottom: 0; }
+@media (min-width: 960px) { .start-grid.two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+.start-grid .first-steps { max-width: 760px; }
+.start-grid.two .first-steps { max-width: none; }
+p.more { color: var(--muted); font-size: 14px; line-height: 1.7; }
+.disclaimer { padding: 14px 18px; font-size: 14px; }
+.disclaimer h2 { margin-bottom: 6px; }
+.disclaimer .bullets li { padding: 1px 0; }

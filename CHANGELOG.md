@@ -2,6 +2,35 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-26: Two-column Start page, upload first, shorter limits notice
+
+The Start page was a single column of equal boxes. The limits notice, three steps
+and a button came before anything you could do, and a list of "Other pages"
+repeated the side menu.
+
+- On a wide screen the steps and your last analysis now sit side by side. On a
+  narrow screen they stack. With no analysis yet there is one column.
+- The photo chooser is the first thing in its card, with the three steps under
+  it. Measured in headless Chrome, the upload control starts 426 px from the top
+  on a 1280 px screen (the old button was at 550 px) and 584 px on a 390 px
+  phone (the old button was at 927 px).
+- The limits notice keeps every limit but is worded more tightly (420 characters
+  instead of 465) and spaced more tightly. Its height fell from 209 px to
+  195 px on a wide screen and from 418 px to 325 px on a phone. It still comes
+  before the upload.
+- The "Other pages" card is now one line: Landmark Studio, Measurements,
+  Reports and Settings and Methodology as links, each with a short description
+  on hover, then the pages not built yet. A "Prefer the full page?" link under
+  the steps opens the Face Analyzer.
+- The older disclaimer test file now reads Node's output as UTF-8, like the newer
+  ones, because the "·" separators on this page would otherwise fail it under a
+  strict non-UTF-8 locale.
+- Frontend and tests only. No API, export or measurement value changed.
+- Tests: `backend/tests/test_start_layout.py` (6 tests, run in Node; the
+  stylesheet is checked as text). The two-column look itself was checked in
+  Chrome, not by the tests. Overflow is 0 px at both widths, with and without a
+  stored analysis.
+
 ## 2026-12-26: Summarise the last analysis in plain words on the Start page
 
 The "Your last analysis in this tab" card was developer data: an Analysis ID, the
