@@ -2,6 +2,27 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-26: Draw the Start page at once and check the server afterwards
+
+The Start page waited for the server's methodology answer before it drew
+anything, only so it could show a warning if the server was down. A slow or hung
+server left a blank page, and a down server still offered an upload that could
+only fail.
+
+- The page now draws immediately. The server check runs afterwards.
+- If the server cannot be reached, a red notice appears at the top ("Could not
+  reach the server. Is it still running? Photo upload is switched off. Start the
+  server, then reload this page."), the drop zone is switched off and says why.
+  Nothing changes when the server is fine.
+- Frontend and tests only. No API, export or measurement value changed.
+- Tests, added to `backend/tests/test_start_here.py` (3 new, 1 replaced): the
+  warning and the switched-off upload when the server is down, no warning when
+  it is up, and the page still being drawn when the server check never answers.
+  Checked in headless Chrome: with the check delayed by 3 s the heading was on
+  screen after 0.1 s, and with the request blocked the notice and the
+  switched-off upload appeared. Only the page's first visit to the server is
+  covered. Whether the server comes back later is not detected until a reload.
+
 ## 2026-12-26: Two-column Start page, upload first, shorter limits notice
 
 The Start page was a single column of equal boxes. The limits notice, three steps

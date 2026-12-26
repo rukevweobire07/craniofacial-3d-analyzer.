@@ -29,19 +29,13 @@ export default async function render(root) {
   };
   drawSummary();
 
-  // Software versions and the model file are on the Methodology page. Here we only
-  // speak up if the server cannot be reached, because nothing else will work then.
-  let serverError = null;
-  try {
-    await getMethodology();
-  } catch (error) {
-    serverError = error;
-  }
+  const serverSlot = h('div', {});
+  const picker = photoPicker({ onFail: drawSummary });
 
   root.append(
     h('h1', {}, 'Start here'),
     h('p', { class: 'lead' }, 'Estimate face measurements from a photo. This is a research tool, so read the limits first.'),
-    ...(serverError ? [notice(serverError.message, 'bad')] : []),
+    serverSlot,
     disclaimer(),
     grid,
     h('p', { class: 'more' }, 'Also: ',
@@ -51,11 +45,20 @@ export default async function render(root) {
   grid.append(
     h('section', { class: 'card first-steps', 'aria-label': 'What to do first' },
       h('h2', {}, 'What to do first'),
-      photoPicker({ onFail: drawSummary }),
+      picker.element,
       h('ol', { class: 'steps' }, STEPS.map(([title, text]) =>
         h('li', {}, h('strong', {}, title), ' ', h('span', { class: 'muted' }, text)))),
       h('p', { class: 'muted' }, 'Prefer the full page? ', h('a', { href: '#/analyzer' }, 'Open the Face Analyzer'), '.')),
     summarySlot);
+
+  // The page is already on screen. The server check runs afterwards and only speaks up
+  // if it fails, because then nothing can be analysed. Software versions and the model
+  // file are on the Methodology page.
+  getMethodology().catch((error) => {
+    serverSlot.replaceChildren(notice(
+      `${error.message} Photo upload is switched off. Start the server, then reload this page.`, 'bad'));
+    picker.lock();
+  });
 }
 
 // Shown first, before anything else on the page, so nobody meets a number
@@ -103,7 +106,15 @@ export function photoPicker({ onFail } = {}) {
     const file = event.dataTransfer && event.dataTransfer.files[0];
     if (file) go(file);
   });
-  return h('div', { class: 'picker' }, zone, status);
+
+  // Used when the server cannot be reached: choosing a photo could only fail.
+  function lock() {
+    input.setAttribute('disabled', '');
+    zone.classList.add('disabled');
+    status.textContent = 'Photo upload is off because the server cannot be reached.';
+  }
+
+  return { element: h('div', { class: 'picker' }, zone, status), lock };
 }
 
 

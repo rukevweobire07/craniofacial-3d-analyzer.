@@ -26,6 +26,7 @@ const [pageUrl, domUrl, mode] = process.argv.slice(1);
 const dom = await import(domUrl);
 dom.installFakeDom();
 globalThis.fetch = async () => {
+  if (mode === 'hang') return new Promise(() => {});
   if (mode === 'down') throw new TypeError('network down');
   return { ok: true, json: async () => ({ model: { file: 'm.task', sha256: 'a'.repeat(64) },
                                           software: { mediapipe: '1', python: '3' } }) };
@@ -33,6 +34,7 @@ globalThis.fetch = async () => {
 const page = await import(pageUrl);
 const root = document.createElement('div');
 await page.default(root);
+await new Promise((r) => setTimeout(r, 20));
 const links = dom.findAll(root, (e) => e.tag === 'a').map((a) => ({
   text: dom.visibleText(a), href: a.attrs ? a.attrs.href : a.href }));
 const steps = dom.findAll(root, (e) => e.tag === 'ol').flatMap((ol) => ol.children.map((li) => dom.visibleText(li)));
@@ -43,6 +45,9 @@ console.log(JSON.stringify({
   links,
   classes: root.children.map((c) => c.className),
   inputs: dom.findAll(root, (e) => e.tag === 'input').map((i) => ({ type: i.attrs.type, accept: i.attrs.accept })),
+  locked: dom.findAll(root, (e) => e.tag === 'input').map((i) => 'disabled' in i.attrs),
+  zoneClass: dom.findAll(root, (e) => e.className.includes('dropzone'))[0].className,
+  statusText: dom.findAll(root, (e) => e.attrs && e.attrs.role === 'status')[0].textContent,
   alerts: dom.findAll(root, (e) => e.className.includes('notice')).map((n) => dom.visibleText(n)),
 }));
 """
@@ -92,10 +97,23 @@ def test_unbuilt_pages_are_named_in_a_sentence_not_offered_as_cards(up):
     assert not {"#/map", "#/comparison", "#/lab"} & {link["href"] for link in up["links"]}
 
 
-def test_a_server_that_cannot_be_reached_is_still_reported():
+def test_a_server_that_cannot_be_reached_is_reported_and_switches_the_upload_off():
     down = _run("down")
     assert any("Could not reach the server" in note for note in down["alerts"])
-    assert not _run("up")["alerts"]
+    assert any("Start the server, then reload this page" in note for note in down["alerts"])
+    assert down["locked"] == [True] and "disabled" in down["zoneClass"]
+    assert "server cannot be reached" in down["statusText"]
+
+
+def test_a_working_server_leaves_the_upload_on_and_shows_no_warning(up):
+    assert up["alerts"] == [] and up["locked"] == [False]
+    assert "disabled" not in up["zoneClass"]
+
+
+def test_the_page_is_drawn_even_when_the_server_check_never_answers():
+    hung = _run("hang")  # the script still returns, so the page did not wait for the check
+    assert hung["h1"] == "Start here" and len(hung["steps"]) == 3
+    assert hung["alerts"] == [] and hung["locked"] == [False]
 
 
 def _nav():

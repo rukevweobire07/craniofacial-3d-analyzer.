@@ -59,7 +59,8 @@ def test_disclaimer_comes_before_everything_but_the_title_and_intro(page):
     steps = next(i for i, c in enumerate(classes) if "start-grid" in c)
 
     assert disclaimer < steps
-    assert [item["tag"] for item in page["order"][:disclaimer]] == ["h1", "p"]
+    # title and intro, plus the (empty) slot where a server warning can appear
+    assert [item["tag"] for item in page["order"][:disclaimer] if item["tag"] != "div"] == ["h1", "p"]
 
 
 def test_disclaimer_states_the_limits_that_matter(page):

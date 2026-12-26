@@ -316,3 +316,4 @@ p.more { color: var(--muted); font-size: 14px; line-height: 1.7; }
 .disclaimer { padding: 14px 18px; font-size: 14px; }
 .disclaimer h2 { margin-bottom: 6px; }
 .disclaimer .bullets li { padding: 1px 0; }
+.dropzone.disabled { opacity: 0.5; cursor: not-allowed; }
