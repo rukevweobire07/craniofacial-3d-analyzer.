@@ -1,4 +1,4 @@
-import { h, qualityChip, notice } from '../ui.js';
+import { h, notice } from '../ui.js';
 import * as store from '../store.js';
 import { getMethodology } from '../api.js';
 import { startFromFile } from '../session.js';
@@ -20,7 +20,10 @@ const STEPS = [
 ];
 
 export default async function render(root) {
-  const { analysis, fileName } = store.get();
+  // Redrawn after a failed upload, because starting an upload clears the old analysis.
+  const summarySlot = h('div', {});
+  const drawSummary = () => summarySlot.replaceChildren(...(store.get().analysis ? [lastAnalysisCard(store.get())] : []));
+  drawSummary();
 
   // Software versions and the model file are on the Methodology page. Here we only
   // speak up if the server cannot be reached, because nothing else will work then.
@@ -40,24 +43,9 @@ export default async function render(root) {
       h('h2', {}, 'What to do first'),
       h('ol', { class: 'steps' }, STEPS.map(([title, text]) =>
         h('li', {}, h('strong', {}, title), ' ', h('span', { class: 'muted' }, text)))),
-      photoPicker(),
-      analysis && h('a', { class: 'btn secondary', href: '#/analyzer' }, 'Open your results')));
+      photoPicker({ onFail: drawSummary })));
 
-  if (analysis) {
-    const counts = { ok: 0, warn: 0, info: 0 };
-    analysis.quality.forEach((c) => { counts[c.status] += 1; });
-    root.append(h('section', { class: 'card', 'aria-label': 'Current session' },
-      h('h2', {}, 'Your last analysis in this tab'),
-      h('table', {},
-        row('Photo', fileName || 'unnamed'),
-        row('Analyzed at', analysis.analyzed_at.replace('T', ' ').replace('+00:00', ' UTC')),
-        row('Analysis ID', analysis.analysis_id.slice(0, 12))),
-      h('p', {}, 'Quality checks: ',
-        h('span', {}, `${counts.ok} `, qualityChip('ok'), '  '),
-        h('span', {}, `${counts.warn} `, qualityChip('warn'), '  '),
-        h('span', {}, `${counts.info} `, qualityChip('info'))),
-      h('p', { class: 'muted' }, 'Results live only in this browser tab and are gone after a refresh.')));
-  }
+  root.append(summarySlot);
 
   root.append(h('section', { class: 'card', 'aria-label': 'Other pages' },
     h('h2', {}, 'Other pages'),
@@ -81,7 +69,7 @@ export function disclaimer() {
 }
 
 // Choose (or drop) a photo here and the analysis starts at once; the results open on the Analyzer.
-export function photoPicker() {
+export function photoPicker({ onFail } = {}) {
   const status = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
   const input = h('input', { type: 'file', accept: 'image/jpeg,image/png', class: 'sr-only', 'aria-label': 'Choose a face photo' });
   const zone = h('label', { class: 'dropzone' },
@@ -100,6 +88,7 @@ export function photoPicker() {
     } else {
       status.className = 'status error';
       status.textContent = result.message;
+      if (onFail) onFail();
     }
   }
 
@@ -115,6 +104,43 @@ export function photoPicker() {
   return h('div', { class: 'picker' }, zone, status);
 }
 
-function row(label, value) {
-  return h('tr', {}, h('th', { scope: 'row' }, label), h('td', { class: 'num' }, String(value)));
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "22 Dec 2026, 14:05 UTC" from an ISO time; the original text if it cannot be read. */
+export function friendlyTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const two = (n) => String(n).padStart(2, '0');
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
+}
+
+/**
+ * The photo-quality checks in a sentence. "For information" checks are not
+ * problems, so they are not counted; a failed check is named, never hidden.
+ */
+export function qualitySentence(quality) {
+  const checked = quality.filter((c) => c.status !== 'info');
+  const flagged = checked.filter((c) => c.status === 'warn');
+  if (!checked.length) return 'No photo checks were run.';
+  if (!flagged.length) return `All ${checked.length} photo checks passed.`;
+  return `${checked.length - flagged.length} of ${checked.length} photo checks passed. To look at: ` +
+    `${flagged.map((c) => c.label.toLowerCase()).join('; ')}.`;
+}
+
+export function lastAnalysisCard({ analysis, fileName, photoUrl }) {
+  const flagged = analysis.quality.some((c) => c.status === 'warn');
+  return h('section', { class: 'card last-analysis', 'aria-label': 'Your last analysis' },
+    h('h2', {}, 'Your last analysis'),
+    h('div', { class: 'last-row' },
+      photoUrl && h('img', { class: 'thumb', src: photoUrl, alt: `The photo you analysed${fileName ? `: ${fileName}` : ''}` }),
+      h('div', {},
+        h('p', { class: 'last-name' }, fileName || 'Your photo'),
+        h('p', { class: 'muted' }, friendlyTime(analysis.analyzed_at)),
+        h('p', { class: flagged ? 'quality-line flagged' : 'quality-line' }, qualitySentence(analysis.quality)))),
+    h('div', { class: 'actions' },
+      h('a', { class: 'btn', href: '#/analyzer' }, 'Open results'),
+      h('a', { class: 'btn secondary', href: '#/studio' }, 'Landmark Studio'),
+      h('a', { class: 'btn secondary', href: '#/reports' }, 'Export')),
+    h('p', { class: 'muted' }, 'Kept only in this browser tab. A refresh clears it.'));
 }

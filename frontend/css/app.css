@@ -302,3 +302,10 @@ ul.pages + p { margin-top: 12px; }
 .dropzone:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dropzone.busy { opacity: 0.6; cursor: progress; }
 .picker { margin-bottom: 12px; }
+.last-row { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 14px; }
+.last-row .thumb { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); flex: none; }
+.last-row p { margin: 0 0 4px; }
+.last-name { font-weight: 600; overflow-wrap: anywhere; }
+.quality-line.flagged { color: var(--warn); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.last-analysis { margin-bottom: 18px; }

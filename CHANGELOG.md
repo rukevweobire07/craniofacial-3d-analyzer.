@@ -2,6 +2,29 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-26: Summarise the last analysis in plain words on the Start page
+
+The "Your last analysis in this tab" card was developer data: an Analysis ID, the
+raw timestamp `2026-12-22 00:00:00 UTC`, and a quality line that read backwards
+("7 [OK] 0 [Check] 1 [Info]"). It showed no photo and no next step. After a
+failed upload it kept showing the old result, although starting the upload had
+already cleared it.
+
+- The card now shows the photo as a thumbnail, its file name, the time as
+  `22 Dec 2026, 14:05 UTC`, and the photo checks in one sentence, for example
+  "6 of 7 photo checks passed. To look at: landmarks outside the photo." A failed
+  check is always named and shown in the warning colour. Checks that are only
+  "for information" are not counted as passes or failures.
+- Three next steps sit under it: Open results, Landmark Studio, Export.
+- The Analysis ID is no longer on this page. It is still in the JSON export and
+  on the Reports page.
+- The card redraws when an upload fails, so it never shows a result that no
+  longer exists.
+- Frontend and tests only. No API, export or measurement value changed.
+- Tests: `backend/tests/test_start_summary.py` (7 tests, run in Node). The
+  thumbnail was checked once in headless Chrome; the tests check its address and
+  alt text, not how it looks.
+
 ## 2026-12-26: Choose a photo straight from the Start page
 
 Starting an analysis took three steps on two pages: press the blue button on
