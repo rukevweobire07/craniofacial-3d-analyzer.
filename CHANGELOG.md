@@ -2,6 +2,19 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-27: Property tests for the PSL index (PSL patch 2, commit 2)
+
+`test_psl_properties.py` checks rules that must hold for any input, using 40
+fixed seeds so a failure can be repeated: every index stays between 0 and 100
+and the overall sits among its categories; moving a value away from its target
+never raises its index; key order and photo warnings cannot change an index;
+the height ratio ignores the size of the face; and missing values or NaN give an
+`insufficient_data` result with strict-JSON output, never a number or an error,
+including a lower third of zero.
+
+These show the scoring maths is consistent. They do not show that the index
+means anything about a real face.
+
 ## 2026-12-27: Experimental PSL index engine (PSL patch 2, commit 1)
 
 New `backend/app/psl.py` turns an existing analysis into an experimental,
