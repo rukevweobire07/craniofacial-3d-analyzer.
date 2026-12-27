@@ -59,3 +59,16 @@ def test_legend_dots_have_an_edge_so_pale_colours_show_on_white():
 
 def test_status_chips_in_table_cells_wrap_as_rounded_boxes_not_ovals():
     assert re.search(r"td \.chip\s*\{[^}]*border-radius: 14px", CSS)
+
+
+def test_landmark_studio_shows_the_photo_before_the_controls_when_stacked():
+    studio = (ROOT / "js" / "pages" / "studio.js").read_text(encoding="utf-8")
+    assert "stack studio-controls" in studio and "stack studio-main" in studio
+    query = re.search(r"@media \(max-width: 980px\)\s*\{(.*?)\n\}", CSS, re.S).group(1)
+    assert ".studio-main { display: contents; }" in query
+    assert re.search(r"\.studio-main > \.stage\s*\{\s*order: -2", query)
+    assert re.search(r"\.studio-controls\s*\{\s*order: -1", query)
+
+
+def test_quality_chips_keep_their_height_when_the_label_wraps():
+    assert re.search(r"\.quality li\s*\{[^}]*align-items: start", CSS)

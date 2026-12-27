@@ -2,6 +2,30 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-27: Phone layout fixes and regression pass (UI redesign, commit 4)
+
+The light theme was checked at phone (390 px), tablet (768 px) and desktop
+(1280 px) widths in headless Chrome with a mocked analysis, on every page.
+
+- Landmark Studio on a phone listed every control before the photo, which
+  started about 1,250 px down the page. When the layout is stacked the photo now
+  comes first, then the controls, then the long landmark table. The wide layout
+  is unchanged (controls left, photo right).
+- Photo quality chips kept stretching into tall ovals when their label wrapped
+  on a narrow screen. They now keep their natural height.
+
+Results of the pass:
+
+- No horizontal overflow on any of the 9 pages at 390, 768 or 1280 px.
+- No JavaScript errors or failed page loads while visiting every page.
+- The phone menu opens, sets `aria-expanded`, and closes after choosing a page.
+- Full suite: 399 tests pass, also with a non-UTF-8 locale (the Windows
+  encoding check).
+
+Not checked: real photographs (the test image is a flat grey picture, so the
+landmark dots do not sit on a face), a real phone, screen readers, and how
+long first-time users take to find things. These need a person.
+
 ## 2026-12-27: Page polish for the light theme (UI redesign, commit 3)
 
 After the colour and shell work, every page was screenshotted in the new theme

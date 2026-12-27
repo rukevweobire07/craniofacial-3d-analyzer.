@@ -43,7 +43,7 @@ export default async function render(root) {
     defs.measurements.filter((m) => m.lines.length).map((m) => h('option', { value: m.id }, m.name)));
   highlight.addEventListener('change', () => { opts.highlight = highlight.value; paint(); });
 
-  const controls = h('div', { class: 'stack' },
+  const controls = h('div', { class: 'stack studio-controls' },
     h('div', { class: 'card' },
       h('h2', {}, 'Layers'),
       toggle('Photo', () => opts.showPhoto, (v) => { opts.showPhoto = v; }),
@@ -93,7 +93,7 @@ export default async function render(root) {
 
   root.append(
     h('div', { class: 'grid studio' }, controls,
-      h('div', { class: 'stack' }, stage, table)),
+      h('div', { class: 'stack studio-main' }, stage, table)),
     tip);
 
   img.onload = paint;
