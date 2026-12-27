@@ -105,4 +105,6 @@ def test_the_wrapping_rule_for_lists_exists_in_the_stylesheet():
 
 
 def test_status_chips_may_wrap_inside_table_cells():
-    assert "td .chip { white-space: normal; }" in CSS
+    import re
+    rule = re.search(r"td \.chip\s*\{([^}]*)\}", CSS)
+    assert rule and "white-space: normal" in rule.group(1)

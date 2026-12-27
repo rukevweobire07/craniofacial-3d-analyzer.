@@ -127,7 +127,7 @@ export default async function render(root) {
     h('h1', {}, 'Face Analyzer'),
     h('p', { class: 'lead' }, 'Upload a front-facing photo. The app analyses it on this computer and does not save it. A photo over 1 MB may be held in a temporary file by the web framework while it uploads.'),
     h('div', { class: 'grid split' },
-      h('section', { class: 'card', 'aria-label': 'Photo' },
+      h('section', { class: 'card photo-col', 'aria-label': 'Photo' },
         h('h2', {}, 'Photo'),
         h('div', { class: 'row' }, fileInput, goBtn),
         progress, status, stage, legend),

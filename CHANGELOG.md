@@ -2,6 +2,34 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-27: Page polish for the light theme (UI redesign, commit 3)
+
+After the colour and shell work, every page was screenshotted in the new theme
+and the problems that showed up were fixed. Most pages needed nothing more
+than the new tokens.
+
+- Face Analyzer: on wide screens the photo card now stays in view while the long
+  results list scrolls beside it, so the dots can be checked against the numbers
+  without scrolling back up. The picture is capped to fit the window (with a
+  240 px floor) and letterboxed on the dark stage, never stretched. Below 981 px
+  the layout stacks and nothing sticks.
+- Status chips in table cells wrap as rounded boxes instead of stretched ovals
+  ("Needs verification" on two lines).
+- The coloured legend dots get a thin edge, because the pale yellow and pink
+  stage colours disappeared on a white card.
+- New guard in `test_page_styles.py`: any colour written in `app.css` outside
+  `:root` must be on a short list with a stated reason, and pages may only set
+  inline colours for the landmark-group dots. `test_results_layout.py` now
+  checks that table chips may wrap instead of matching one exact line of CSS.
+
+Left alone on purpose: the Looksmax Lab page. It is rebuilt in patch 4 from real
+analysis data, so restyling its placeholder table now would be thrown away.
+The Start page was reworked on 2026-12-26 and needed no change.
+
+Checked in headless Chrome at 1280 px with a portrait test image: the card top
+sticks at 72 px, its bottom stays inside an 800 px window, and at 900 px it is
+not sticky. Not checked: real photos, a phone-sized window (commit 4).
+
 ## 2026-12-27: Light application shell (UI redesign, commit 2)
 
 The sidebar, header and shared buttons and chips are restyled for the light

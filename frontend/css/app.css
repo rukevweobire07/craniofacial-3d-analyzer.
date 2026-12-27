@@ -211,7 +211,7 @@ th { font-weight: 500; color: var(--muted); }
 tr:last-child th, tr:last-child td { border-bottom: 0; }
 td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td.num.multi { white-space: normal; }
-td .chip { white-space: normal; }
+td .chip { white-space: normal; border-radius: 14px; line-height: 1.3; }
 .scroll-x { overflow-x: auto; }
 .mgroup { margin-top: 18px; }
 .mgroup h3 { font-size: var(--text-card-heading); margin: 0 0 2px; }
@@ -233,7 +233,10 @@ ul.bullets li { margin: 6px 0; }
 .stage.scroll { overflow: auto; max-height: 78vh; }
 .stage canvas { display: block; width: 100%; height: auto; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 13px; color: var(--muted); }
-.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.dot {
+  display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px;
+  border: 1px solid var(--line-strong); /* pale stage colours need an edge on a white card */
+}
 
 .progress { height: 4px; margin-top: 12px; border-radius: 4px; background: var(--panel-2); overflow: hidden; position: relative; }
 .progress::after {
@@ -338,3 +341,9 @@ p.more { color: var(--muted); font-size: 14px; line-height: 1.7; }
 .disclaimer h2 { margin-bottom: 6px; }
 .disclaimer .bullets li { padding: 1px 0; }
 .dropzone.disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* The photo stays in view while a long list of results scrolls beside it. */
+@media (min-width: 981px) {
+  .photo-col { position: sticky; top: 72px; }
+  .photo-col .stage canvas { max-height: max(240px, calc(100vh - 340px)); object-fit: contain; }
+}
