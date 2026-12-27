@@ -2,6 +2,31 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-27: Light design tokens with checked contrast (UI redesign, commit 1)
+
+The app moves from a dark navy theme to a white and forest-green research
+theme. This commit changes colours only: the `:root` tokens, the few colour
+literals that assumed a dark page, and the declared colour scheme. Layout and
+behaviour are unchanged. The sidebar, header and page layouts follow in the
+next commits.
+
+- New tokens: page `#F6F8F6`, card `#FFFFFF`, secondary surface `#EEF3EF`,
+  soft green `#E7F2EB`, border `#DEE6E0`, text `#202A25`, primary green
+  `#176B4D`.
+- Three values from the brief failed WCAG AA and were adjusted: secondary text
+  `#718078` (4.15:1 on white) is now `#5C6A62` (5.7:1); white-on-`#23875C`
+  buttons (4.48:1) use the darker green; the status colours are darker than the
+  dark theme's so they read as text on white.
+- Form controls, the secondary button and the drop zone use a new
+  `--line-strong` border (3.4:1 on white) so their edges are visible. Cards keep
+  the pale border, which is decoration.
+- The landmark stage and its tooltip stay dark.
+- New `test_contrast.py` reads the tokens from `app.css` and fails if any text,
+  status, button or focus-ring pair drops below its threshold.
+
+Not checked here: how the new colours look on a real monitor in daylight, and
+the legend dots (they reuse the bright stage colours and now sit on white).
+
 ## 2026-12-26: Draw the Start page at once and check the server afterwards
 
 The Start page waited for the server's methodology answer before it drew
