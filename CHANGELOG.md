@@ -2,6 +2,59 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-27: Experimental PSL index engine (PSL patch 2, commit 1)
+
+New `backend/app/psl.py` turns an existing analysis into an experimental,
+entertainment-only index. It is not connected to the API or the Lab page yet
+(patch 3 and 4). It reads values that are already measured; it never detects a
+face and stores nothing.
+
+How it works, in the order it runs:
+
+1. Eligibility. A metric is used only if every measurement it reads is currently
+   `approximate`, is not an alias, and has a value. Flagged (`needs_verification`)
+   and `unreliable` measurements are listed with a reason but never scored.
+   A missing value is left out, never counted as zero.
+2. Normalisation. Each value becomes 0 to 100 from an explicit target band and a
+   straight-line falloff to zero.
+3. Aggregation. Weighted mean per category, then over the categories that have a
+   score.
+4. Gates. At least 4 independent metrics in at least 3 categories, and no
+   cropped face. Otherwise the result is `insufficient_data`, with no index, no
+   tier and no per-metric indices, and a list of reasons.
+5. Confidence is reported beside the index and never changes it. It is never
+   "high".
+
+Versioned profile `psl-experimental` 1.0.0 has four metrics: mean canthal tilt
+(Eyes); left-right difference in canthal tilt and in outer eye corner height
+(Symmetry); middle against lower third height (Proportions). Targets are a
+community convention (tilt +5 to +8 degrees) or classical canons (symmetry,
+equal thirds). The falloff widths and weights are labelled `design_choice`
+because no study fixes them. No range is called "literature": the profile has no
+cited study, and a test enforces that a "literature" entry needs a citation.
+Eye corner height is divided by the assumed pupil distance so no metric depends
+on the 63 mm assumption.
+
+Two existing measurements were found unsuitable for scoring and are excluded
+with the reason stored in the result:
+
+- `interpupillary_width` is always exactly 63 mm, because the whole face is
+  scaled to that value. Checked with random landmarks. It describes the
+  calibration, not the face.
+- `fifths` and `fifths_pct` are five segments across the eyes divided by the
+  pupil distance. They are not the classical facial fifths, and the "20% each"
+  note on `fifths_pct` cannot hold, since the five segments together span more
+  than the pupil distance. Their note text is unchanged for now.
+
+Honest limits: only four metrics currently qualify, so the gates need all four.
+The index has no validation against any outside rating. The tier is one of six
+evenly spaced bins of 0 to 100, not a community threshold. `looksmax.py` is
+unchanged and still unused; patch 3 decides how it is retired.
+
+`test_psl.py` (43 tests) includes a result worked out by hand and checks that
+changing flagged values, the pupil distance or the photo warnings cannot change
+the index. Removing each of four safety checks in turn made a test fail.
+
 ## 2026-12-27: Phone layout fixes and regression pass (UI redesign, commit 4)
 
 The light theme was checked at phone (390 px), tablet (768 px) and desktop
