@@ -2,6 +2,23 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-27: Light application shell (UI redesign, commit 2)
+
+The sidebar, header and shared buttons and chips are restyled for the light
+theme on top of the new tokens. Pages are not touched in this commit.
+
+- Sidebar: a brand mark drawn in CSS (the same ring as the tab icon, now green),
+  40 px menu rows, a soft-green current page with a green bar and bold text, so
+  the current page is not shown by colour alone, and focus rings drawn inside the
+  row so the scrolling sidebar cannot clip them.
+- Header: fixed minimum height and the page background colour.
+- The mobile Menu button is a secondary button instead of a solid green one.
+- Buttons get a pressed state and secondary buttons a soft-green hover. Status
+  chips get a white fill so they read on tinted cards.
+- The browser tab icon is green to match.
+- The dark landmark stage and its tooltip are unchanged. New `test_shell.py`
+  holds these decisions in place, including that the old blue is gone.
+
 ## 2026-12-27: Light design tokens with checked contrast (UI redesign, commit 1)
 
 The app moves from a dark navy theme to a white and forest-green research
