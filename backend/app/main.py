@@ -14,6 +14,7 @@ The server listens on this computer only (127.0.0.1) unless you change that.
 """
 
 import hashlib
+import logging
 import platform
 import threading
 import uuid
@@ -29,7 +30,7 @@ from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.app import definitions
+from backend.app import definitions, psl
 from backend.app.anthropometrics import LANDMARKS, compute_anthropometrics
 from backend.app.landmark_extractor import (
     DEFAULT_MODEL_PATH,
@@ -49,6 +50,8 @@ NOTES = [
     "The upper third is measured from the top of the face mesh, not the real "
     "hairline, so treat it as unreliable.",
 ]
+
+logger = logging.getLogger(__name__)
 
 _extractor = None
 _extractor_lock = threading.Lock()  # one detector, so one photo at a time
@@ -71,6 +74,26 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Craniofacial 3D Analyzer", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+
+
+def _psl_result(measurements, quality):
+    """
+    The experimental index for one analysis. It is extra information, so a
+    failure here must never turn a good analysis into an error: the analysis
+    is returned with an "unavailable" result and the cause is logged.
+    """
+    try:
+        return psl.evaluate(measurements, quality)
+    except Exception:
+        logger.exception("The experimental PSL index could not be calculated")
+        return {
+            "mode": "entertainment",
+            "profile": {"id": psl.PROFILE_ID, "version": psl.PROFILE_VERSION},
+            "disclaimer": psl.DISCLAIMER,
+            "status": "unavailable",
+            "overall": {"index": None, "tier": None},
+            "insufficient_reasons": ["The experimental index could not be calculated for this analysis."],
+        }
 
 
 @app.get("/")
@@ -169,6 +192,8 @@ def analyze(
             "group": info["group"], "status": info["status"],
         })
 
+    quality = build_quality_checks(bgr, landmarks_2d, head_pose)
+
     return {
         "analysis_id": uuid.uuid4().hex,
         "analyzed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -179,6 +204,7 @@ def analyze(
         "ipd_pixels": extracted["ipd_pixels"],
         "calibration": definitions.calibration_metadata(extracted["ipd_pixels"]),
         "head_pose_deg": head_pose,
-        "quality": build_quality_checks(bgr, landmarks_2d, head_pose),
+        "quality": quality,
+        "psl": _psl_result(measurements, quality),
         "notes": NOTES,
     }

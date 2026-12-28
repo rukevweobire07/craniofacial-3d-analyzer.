@@ -2,6 +2,32 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-28: The experimental index in the analysis response (PSL patch 3, commit 1)
+
+`POST /analyze` now returns a new top-level `psl` key: the result of
+`psl.evaluate()` for that photo's measurements and photo checks. Nothing that was
+already in the response changed (a test lists the eleven existing keys and checks
+that `psl` is the only addition), so older clients and saved exports keep
+working.
+
+- The result has the same shape every time: `status` (`scored`,
+  `insufficient_data` or `unavailable`), `overall` (`index` and `tier`, both
+  `null` unless scored), `metrics`, `categories`, `coverage`, a per-measurement
+  `measurements` audit with reasons, `confidence` and the disclaimer.
+- Not enough usable data gives `insufficient_data` with the reasons and no index
+  or tier. A lower third of zero or a face cropped by the photo edge are both
+  tested end to end.
+- The index is extra information, so it can never break an analysis: if scoring
+  raises, the analysis is still returned with `status: "unavailable"` and the
+  cause is logged.
+- The photo checks are passed in and lower the reported confidence only. A test
+  shows the index is the same with or without the warnings that the 20 x 30 test
+  image trips.
+
+Limits: the index is only as good as its four approximate inputs, and nothing in
+this commit checks it against real photos. The Lab page does not show it yet
+(patch 4). `looksmax.py` is untouched and still unused.
+
 ## 2026-12-27: Property tests for the PSL index (PSL patch 2, commit 2)
 
 `test_psl_properties.py` checks rules that must hold for any input, using 40
