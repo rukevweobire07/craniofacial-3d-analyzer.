@@ -2,6 +2,32 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-28: Published PSL profile (PSL patch 3, commit 2)
+
+New `GET /api/psl/profile` publishes everything a result depends on, so a score
+can be checked by hand: the profile id and version, the minimum-data gates, each
+metric's inputs, target band, falloff, weight and provenance, the method as
+plain numbered steps, labels that say what each kind of provenance does and does
+not mean, and an eligibility table with every one of the 36 measurements and the
+reason it is scored, flagged or excluded. It needs no photo.
+
+- `test_api_psl_profile.py` rebuilds an index for 25 random faces using only the
+  published numbers, with none of the engine's scoring code, and checks it
+  equals the engine's answer. That test found a real inconsistency: the engine
+  built the overall from category numbers it had already rounded to one decimal,
+  so a hand calculation from the published method could differ by about 0.05.
+  The overall is now computed from unrounded numbers and rounded only for
+  display. Example results from the earlier commit (such as the hand-worked 58.3)
+  are unchanged.
+- The provenance labels are tested not to overclaim: community conventions are
+  "not from a cited study", classical canons are "not population data", and no
+  metric is labelled as literature.
+- The profile in the endpoint and the one in an analysis carry the same id and
+  version.
+
+Limit: this documents the scoring. It does not validate it against any outside
+rating.
+
 ## 2026-12-28: The experimental index in the analysis response (PSL patch 3, commit 1)
 
 `POST /analyze` now returns a new top-level `psl` key: the result of

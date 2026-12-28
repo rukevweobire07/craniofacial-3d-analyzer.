@@ -154,6 +154,12 @@ def get_methodology():
     }
 
 
+@app.get("/api/psl/profile")
+def get_psl_profile():
+    """The experimental index's profile: targets, provenance, weights, gates, method and eligibility."""
+    return psl.describe_profile()
+
+
 @app.post("/analyze")
 def analyze(
     file: UploadFile = File(...),

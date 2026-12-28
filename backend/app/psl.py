@@ -311,17 +311,22 @@ def evaluate(measurements: dict, quality: Optional[list] = None, profile: Option
 
     metrics = [_metric_state(spec, measurements, by_id) for spec in profile["metrics"]]
     specs = {s["id"]: s for s in profile["metrics"]}
+    raw_index = {}  # unrounded, so the overall is not built from numbers already rounded for display
     for row in metrics:
         if row["state"] == "scored":
-            row["index"] = round(_normalise(row.pop("_raw"), specs[row["id"]]), 1)
+            raw_index[row["id"]] = _normalise(row.pop("_raw"), specs[row["id"]])
+            row["index"] = round(raw_index[row["id"]], 1)
     used_inputs = {i: row["id"] for row in metrics if row["state"] == "scored" for i in row["inputs"]}
 
     categories = []
+    raw_category = {}
     for cid, cat in profile["categories"].items():
         scored = [m for m in metrics if m["category"] == cid and m["state"] == "scored"]
         total = [m for m in metrics if m["category"] == cid]
         weight_sum = sum(m["weight"] for m in scored)
-        index = (sum(m["index"] * m["weight"] for m in scored) / weight_sum) if scored else None
+        index = (sum(raw_index[m["id"]] * m["weight"] for m in scored) / weight_sum) if scored else None
+        if index is not None:
+            raw_category[cid] = index
         categories.append({
             "id": cid, "label": cat["label"], "weight": cat["weight"],
             "index": round(index, 1) if index is not None else None,
@@ -367,8 +372,8 @@ def evaluate(measurements: dict, quality: Optional[list] = None, profile: Option
                                 "quality_warnings": len(warnings), "reasons": ["No score was produced."]}
         return _insufficient(result, reasons)
 
-    weight_sum = sum(c["weight"] for c in categories if c["index"] is not None)
-    overall = sum(c["index"] * c["weight"] for c in categories if c["index"] is not None) / weight_sum
+    weight_sum = sum(c["weight"] for c in categories if c["id"] in raw_category)
+    overall = sum(raw_category[c["id"]] * c["weight"] for c in categories if c["id"] in raw_category) / weight_sum
     result["overall"] = {"index": round(overall, 1), "tier": _tier(overall, profile)}
     return result
 
@@ -396,6 +401,39 @@ def _confidence(metrics: list, warnings: list) -> dict:
             "quality_warnings": len(warnings), "reasons": reasons}
 
 
+PROVENANCE_LABELS = {
+    COMMUNITY: "Community convention. Widely repeated, not from a cited study.",
+    CLASSICAL: "Classical canon. An art and anatomy convention, not population data.",
+    LITERATURE: "Published study. Must come with a citation.",
+    "design_choice": "Design choice of this profile. No study fixes it.",
+}
+
+# The method in plain steps, so a published result can be reproduced by hand.
+METHOD = [
+    "Read the measurements named under each metric's inputs. A metric is used only when every input is "
+    "currently approximate, is not an alias and has a number.",
+    "Combine the inputs as the metric's derive field says: identity, mean, ratio (first over second), "
+    "or over_ipd (millimetres divided by 63, the assumed pupil distance).",
+    "Distance d is 0 when the value is inside the band [low, high], otherwise the gap to the nearest edge. "
+    "For lower_is_better the band is [0, 0].",
+    "Metric index = 100 x max(0, 1 - d / falloff).",
+    "Category index = weighted mean of its used metrics' indices (weights as listed).",
+    "Overall index = weighted mean of the category indices that have a score. Both are worked out from "
+    "unrounded numbers and rounded to one decimal only for display.",
+    "Tier = one of six evenly spaced bins of 0 to 100 (bin = floor(index / (100 / 6))).",
+    "If fewer than min_metrics metrics or min_categories categories are used, or a blocking photo check "
+    "fails, there is no index, no tier and no per-metric index, only the reasons.",
+    "Confidence is reported separately and never changes any index. It is never high.",
+]
+
+
+def eligibility_table(profile: Optional[dict] = None) -> list:
+    """Every measurement and what this profile does with it, without needing an analysis."""
+    profile = PROFILE if profile is None else profile
+    used = {i: spec["id"] for spec in profile["metrics"] for i in spec["inputs"]}
+    return _audit(_by_id(), used)
+
+
 def describe_profile(profile: Optional[dict] = None) -> dict:
     """The profile as published, for the methodology page and for reproducing a result."""
     import copy
@@ -403,4 +441,7 @@ def describe_profile(profile: Optional[dict] = None) -> dict:
     out = copy.deepcopy(profile)
     out["disclaimer"] = DISCLAIMER
     out["tiers"]["names"] = list(profile["tiers"]["names"])
+    out["method"] = list(METHOD)
+    out["provenance_labels"] = dict(PROVENANCE_LABELS)
+    out["eligibility"] = eligibility_table(profile)
     return out
