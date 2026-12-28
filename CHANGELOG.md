@@ -2,6 +2,21 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-28: Retire the placeholder Looksmax engine (PSL patch 3, commit 4)
+
+`backend/app/looksmax.py` was the first, unconnected sketch of a rating engine:
+one preset with placeholder cut-offs, so it could never give a tier. `psl.py`
+replaces it. Its tests are kept and still pass; nothing is deleted.
+
+- The six tier names now live in one place, `psl.TIERS`. `looksmax.TIERS` is the
+  same list, imported, so the two can no longer disagree.
+- `looksmax.py` opens with a DEPRECATED notice that points to `psl.py`.
+- `test_looksmax_retired.py` fails if any app module imports the old engine
+  again, if the tier names split, or if the notice is removed.
+
+Not done here: the README still describes the old engine and says the Lab is
+not connected. That is corrected with the other documentation in patch 5.
+
 ## 2026-12-28: The JSON export carries the experimental index (PSL patch 3, commit 3)
 
 The Reports JSON export gains one field, `experimental_psl_index`: the whole

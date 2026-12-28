@@ -1,4 +1,10 @@
 """
+DEPRECATED: superseded by backend/app/psl.py, which the app uses.
+
+This earlier engine has one preset with placeholder cut-offs, so it can never
+give a tier, and nothing in the app calls it. It is kept only so its tests keep
+running, and it will not be extended. New work goes in psl.py.
+
 Looksmax Lab engine (entertainment only).
 
 This is NOT part of the scientific measurements. The tier names and the
@@ -16,8 +22,8 @@ Rules built into the code:
 from typing import Optional
 
 from backend.app.definitions import canonical_measurement_id
+from backend.app.psl import TIERS  # one list of tier names, owned by psl.py
 
-TIERS = ["Normie", "LTN", "MTN", "HTN", "Chadlite", "Chad"]
 MIN_METRICS = 4
 
 

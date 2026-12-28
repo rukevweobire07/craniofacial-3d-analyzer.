@@ -31,7 +31,9 @@ means a new PROFILE_VERSION.
 from typing import Optional
 
 from backend.app import definitions
-from backend.app.looksmax import TIERS
+
+# Display names of the six bins of the 0-100 index. The only list of them.
+TIERS = ["Normie", "LTN", "MTN", "HTN", "Chadlite", "Chad"]
 
 PROFILE_ID = "psl-experimental"
 PROFILE_VERSION = "1.0.0"
