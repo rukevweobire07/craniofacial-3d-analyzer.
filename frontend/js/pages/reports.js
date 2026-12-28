@@ -47,6 +47,8 @@ export default async function render(root) {
       image_size_px: analysis.image_size,
       head_pose_deg: analysis.head_pose_deg,
       quality_checks: analysis.quality,
+      // The experimental index with its profile version and disclaimer (null for an older analysis without it).
+      experimental_psl_index: analysis.psl ?? null,
       measurements: rows,
       landmarks_used: analysis.points,
     };

@@ -2,6 +2,25 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-28: The JSON export carries the experimental index (PSL patch 3, commit 3)
+
+The Reports JSON export gains one field, `experimental_psl_index`: the whole
+`psl` result of that analysis, with its profile id and version, the status, the
+indices, the per-measurement audit with reasons, the confidence and the
+disclaimer. A saved file can now be traced to the exact scoring profile that
+produced a number, and the number can be rechecked from `/api/psl/profile`.
+
+- It is the only change to the export. The format stays `craniofacial-analysis/1`
+  because a field was added and none removed or changed; the measurement rows and
+  the CSV columns are unchanged, and tests still check both.
+- An analysis made before this version has no index, so the field is `null`
+  instead of the export failing (tested with an old-style analysis).
+- `test_reports_export.py` runs the real Reports page in Node, so these checks
+  exercise the actual download code.
+
+The export carries the "not a percentile" disclaimer inside the field, so the
+score does not travel without it.
+
 ## 2026-12-28: Published PSL profile (PSL patch 3, commit 2)
 
 New `GET /api/psl/profile` publishes everything a result depends on, so a score

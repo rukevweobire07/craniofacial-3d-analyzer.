@@ -52,6 +52,7 @@ async function exportFrom(analysis, buttonText) {
 
 const withoutCalibration = { ...input.analysis };
 delete withoutCalibration.calibration;
+delete withoutCalibration.psl;
 
 console.log(JSON.stringify({
   json: await exportFrom(input.analysis, 'Download JSON'),
@@ -99,11 +100,31 @@ def test_the_other_export_fields_are_unchanged(run):
     expected = {
         "export_format", "analysis_id", "analyzed_at", "disclaimer", "software", "model",
         "calibration_status", "calibration", "image_size_px", "head_pose_deg",
-        "quality_checks", "measurements", "landmarks_used",
+        "quality_checks", "experimental_psl_index", "measurements", "landmarks_used",
     }
     assert set(run["json"]) == expected
     assert run["json"]["export_format"] == "craniofacial-analysis/1"
     assert len(run["json"]["measurements"]) == len(run["definitions"]["measurements"])
+
+
+def test_the_json_export_carries_the_experimental_index_with_its_profile_and_disclaimer(run):
+    exported = run["json"]["experimental_psl_index"]
+    assert exported == run["analysis"]["psl"]
+    assert exported["profile"]["id"] == "psl-experimental" and exported["profile"]["version"]
+    assert exported["mode"] == "entertainment" and "not a percentile" in exported["disclaimer"]
+    assert exported["status"] in ("scored", "insufficient_data", "unavailable")
+
+
+def test_the_export_keeps_every_measurement_the_index_did_not_use(run):
+    # Adding the index must not drop or alter the measurement rows.
+    assert len(run["json"]["measurements"]) == len(run["definitions"]["measurements"])
+    flagged = {r["id"] for r in run["json"]["experimental_psl_index"]["measurements"] if r["role"] == "flagged"}
+    exported_ids = {r["id"] for r in run["json"]["measurements"]}
+    assert flagged <= exported_ids
+
+
+def test_an_analysis_without_an_index_exports_null_instead_of_failing(run):
+    assert run["old"]["experimental_psl_index"] is None
 
 
 def test_an_analysis_without_calibration_exports_null_instead_of_failing(run):
