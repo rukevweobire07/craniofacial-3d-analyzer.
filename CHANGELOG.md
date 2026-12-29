@@ -2,6 +2,22 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-29: Animated score ring (Lab patch 4, commit 2)
+
+`frontend/js/score-ring.js` draws the Lab score as an SVG ring that fills while
+the number counts up from 0 to the real result (about 1.1 s, ease-out).
+
+- It takes only the view-model's `overall`, so there is no way to animate a
+  score the server did not return.
+- The text alternative ("Experimental index 58 out of 100, tier HTN. Entertainment
+  only, not a percentile.") is final from the first frame. The animated digits and
+  the drawing are hidden from screen readers, so nothing is announced per frame.
+- With reduced motion the final state is drawn at once and no frame is requested.
+  `cancel()` jumps to the final state, so leaving the page cannot leave a loop running.
+- The animation ends on the exact rounded result.
+- `fake_dom.mjs` gained `createElementNS`, so tests can check the ring is real SVG.
+- Tests drive a fake clock frame by frame (`test_score_ring.py`, 10 tests).
+
 ## 2026-12-29: Looksmax Lab view-model (Lab patch 4, commit 1)
 
 `frontend/js/lab-model.js` decides what the Lab page will show from the `psl`

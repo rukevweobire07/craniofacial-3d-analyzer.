@@ -27,7 +27,12 @@ class El {
 }
 
 export function installFakeDom() {
-  globalThis.document = { createElement: (tag) => new El(tag), body: new El('body') };
+  globalThis.document = {
+    createElement: (tag) => new El(tag),
+    // Elements made here remember their namespace, so tests can tell real SVG from HTML.
+    createElementNS: (ns, tag) => Object.assign(new El(tag), { ns }),
+    body: new El('body'),
+  };
 }
 
 export function findAll(el, predicate, found = []) {
