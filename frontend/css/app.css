@@ -379,3 +379,7 @@ p.more { color: var(--muted); font-size: 14px; line-height: 1.7; }
   .lab-cat > summary { grid-template-columns: minmax(0, 1fr) auto; }
   .lab-cat > summary .muted { grid-column: 1 / -1; }
 }
+.lab-list { margin-top: 18px; padding: 14px 16px; }
+.lab-list > summary { cursor: pointer; font-weight: 600; }
+.lab-method .lab-list { margin-top: 12px; padding: 0; }
+.lab-method h3 { margin: 16px 0 6px; font-size: 15px; }

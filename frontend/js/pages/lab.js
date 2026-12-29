@@ -1,5 +1,6 @@
 import { h, notice, emptyState } from '../ui.js';
 import * as store from '../store.js';
+import { getPslProfile } from '../api.js';
 import { labModel } from '../lab-model.js';
 import { scoreRing } from '../score-ring.js';
 
@@ -38,7 +39,7 @@ function categoryCard(c) {
     h('summary', {},
       h('span', {}, c.label),
       h('span', { class: 'value' }, known ? `${c.indexText} / 100` : 'not scored'),
-      h('span', { class: 'muted' }, `${c.used} of ${c.total} metrics`)),
+      h('span', { class: 'muted' }, `${c.used} of ${c.total} ${c.total === 1 ? 'metric' : 'metrics'}`)),
     h('div', { class: 'body' },
       known ? h('div', { class: 'bar', 'aria-hidden': 'true' },
         h('span', { style: `width:${Math.min(100, Math.max(0, c.index))}%` })) : null,
@@ -51,10 +52,12 @@ function reasonList(reasons) {
   return h('ul', { class: 'plain' }, reasons.map((r) => h('li', {}, r)));
 }
 
+// Long lists stay closed until asked for, so the score and categories stay on top.
 function listCard(title, intro, items) {
   if (!items.length) return null;
-  return h('section', { class: 'card', style: 'margin-top:18px' },
-    h('h2', {}, title), h('p', { class: 'muted' }, intro),
+  return h('details', { class: 'card lab-list' },
+    h('summary', {}, `${title} (${items.length})`),
+    h('p', { class: 'muted' }, intro),
     h('ul', { class: 'plain' }, items.map((x) => h('li', {}, h('strong', {}, x.name), ': ', x.reason))));
 }
 
@@ -93,6 +96,40 @@ function insufficientView(m) {
   ];
 }
 
+/** "How this score works", from the same profile the server scores with. */
+export function methodPanel(profile) {
+  const eligible = profile.eligibility || [];
+  const left = eligible.filter((r) => r.role !== 'scored');
+  return h('details', { class: 'mcard lab-method' },
+    h('summary', {}, h('span', {}, 'How this score works'),
+      h('span', { class: 'muted' }, `Profile ${profile.id} ${profile.version}`)),
+    h('div', { class: 'body' },
+      h('p', { style: 'margin:0' }, profile.disclaimer),
+      h('h3', {}, 'Steps'),
+      h('ol', { class: 'steps' }, profile.method.map((step) => h('li', {}, step))),
+      h('h3', {}, 'When there is no score'),
+      h('p', {}, `At least ${profile.gates.min_metrics} metrics in ${profile.gates.min_categories} categories are needed, and the photo check for landmarks inside the frame must pass.`),
+      h('h3', {}, 'Tiers'),
+      h('p', {}, `${profile.tiers.names.join(', ')}. These are six equal slices of 0 to 100, chosen for display. They are not percentiles and not population data.`),
+      h('h3', {}, 'Where targets come from'),
+      h('dl', {}, Object.values(profile.provenance_labels).map((label) => {
+        const [name, ...rest] = label.split('. ');
+        return [h('dt', {}, name), h('dd', {}, rest.join('. '))];
+      }).flat()),
+      h('details', { class: 'lab-list' },
+        h('summary', {}, `All measurements not in the score (${left.length} of ${eligible.length})`),
+        h('ul', { class: 'plain' }, left.map((r) => h('li', {}, h('strong', {}, r.name), ': ', r.reason))))));
+}
+
+async function methodSlot() {
+  try {
+    return methodPanel(await getPslProfile());
+  } catch {
+    // The score above does not depend on this panel, so a failure only hides it.
+    return h('p', { class: 'muted' }, 'The method description could not be loaded. The server may have stopped.');
+  }
+}
+
 export default async function render(root) {
   const model = labModel(store.get().analysis);
   put(root,
@@ -112,4 +149,5 @@ export default async function render(root) {
   } else {
     put(root, scoredView(model));
   }
+  put(root, h('div', { style: 'margin-top:26px' }, await methodSlot()));
 }

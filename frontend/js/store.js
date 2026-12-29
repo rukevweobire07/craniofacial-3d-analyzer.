@@ -8,6 +8,7 @@ const state = {
   fileName: null,
   definitions: null,  // landmark and measurement definitions (cached)
   methodology: null,  // software versions and assumptions (cached)
+  pslProfile: null,   // how the experimental index is worked out (cached)
 };
 
 export function get() {

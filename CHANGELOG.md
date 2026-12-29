@@ -2,6 +2,24 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-29: "How this score works" panel and Lab polish (Lab patch 4, commit 4)
+
+The Lab now explains itself from the same profile the server scores with
+(`GET /api/psl/profile`, fetched once and cached), so the page and the engine
+cannot drift apart.
+
+- The panel lists the nine method steps, the gates (4 metrics in 3 categories),
+  the tiers and why they are not percentiles, what each source label means, and
+  all 36 measurements that are not in the score, each with its reason.
+- It shows in every state, including "no analysis". If the profile cannot be
+  loaded, only the panel is replaced by a short note; the score is unaffected.
+- The two long flagged lists and the full exclusion list are closed by default,
+  so the score and categories stay at the top.
+- Checked in headless Chrome against a real server: the ring counts up (about
+  24 after 150 ms, 66 at the end) and shows 66 at once under reduced motion;
+  no horizontal overflow at 390 and 1280 px; no JavaScript errors.
+- Tests: 3 more in `test_lab_page.py` (13 in all).
+
 ## 2026-12-29: Looksmax Lab page (Lab patch 4, commit 3)
 
 The placeholder planning table is replaced by a working page that shows the

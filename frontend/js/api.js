@@ -34,6 +34,12 @@ export async function getMethodology() {
   return store.get().methodology;
 }
 
+export async function getPslProfile() {
+  const state = store.get();
+  if (!state.pslProfile) store.set({ pslProfile: await request('/api/psl/profile') });
+  return store.get().pslProfile;
+}
+
 export function analyzePhoto(file) {
   const form = new FormData();
   form.append('file', file);
