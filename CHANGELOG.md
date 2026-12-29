@@ -2,6 +2,22 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-29: Looksmax Lab view-model (Lab patch 4, commit 1)
+
+`frontend/js/lab-model.js` decides what the Lab page will show from the `psl`
+part of an analysis. It has no DOM and no network access, and it calculates
+nothing: the index, tier and reasons all come from the server.
+
+- Five states: `none`, `old` (analysis made before the index existed),
+  `unavailable`, `insufficient` and `scored`.
+- A score is shown only for a complete `scored` result. A null, string, negative
+  or over-100 index, a missing tier or a bad category index becomes
+  `unavailable`, with no number that could pass for a score.
+- Flagged and calibration-only measurements are listed apart from the score.
+- Confidence is a separate field and never alters an index.
+- Tests run the real module in Node on real `/analyze` responses
+  (`test_lab_model.py`, 17 tests).
+
 ## 2026-12-28: Retire the placeholder Looksmax engine (PSL patch 3, commit 4)
 
 `backend/app/looksmax.py` was the first, unconnected sketch of a rating engine:
