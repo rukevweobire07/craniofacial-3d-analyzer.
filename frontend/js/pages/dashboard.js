@@ -8,9 +8,10 @@ const MORE = [
   ['studio', 'Landmark Studio', 'Inspect every landmark on the photo.'],
   ['measurements', 'Measurements', 'What each measurement means, its formula and how far to trust it.'],
   ['reports', 'Reports', 'Export JSON and CSV (partly built: PDF is planned).'],
+  ['lab', 'Looksmax Lab', 'An experimental, entertainment-only index built from your last analysis.'],
   ['methodology', 'Settings and Methodology', 'Assumptions, software versions and the landmark model.'],
 ];
-const NOT_BUILT = ['Facial Intelligence Map', 'Comparison', 'Looksmax Lab'];
+const NOT_BUILT = ['Facial Intelligence Map', 'Comparison'];
 
 const STEPS = [
   ['Choose a front-facing photo.', 'It is analysed on this computer and not saved.'],

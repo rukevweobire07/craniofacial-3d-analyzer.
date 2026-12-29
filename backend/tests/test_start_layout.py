@@ -94,5 +94,5 @@ def test_the_other_pages_card_is_gone_and_every_working_page_is_still_one_click_
 def test_each_link_in_the_also_line_explains_itself_on_hover(out):
     titled = {name: title for name, href, title in out["fresh"]["links"] if href == "#/reports"}
     assert "Export JSON and CSV" in titled["Reports"]
-    assert out["fresh"]["more"].startswith("Also: Landmark Studio \u00b7 Measurements \u00b7 Reports \u00b7 Settings and Methodology.")
-    assert "Not built yet: Facial Intelligence Map, Comparison, Looksmax Lab" in out["fresh"]["more"]
+    assert out["fresh"]["more"].startswith("Also: Landmark Studio \u00b7 Measurements \u00b7 Reports \u00b7 Looksmax Lab \u00b7 Settings and Methodology.")
+    assert "Not built yet: Facial Intelligence Map, Comparison." in out["fresh"]["more"]

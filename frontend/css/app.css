@@ -364,3 +364,18 @@ p.more { color: var(--muted); font-size: 14px; line-height: 1.7; }
 }
 .ring-number { font-size: 40px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .ring-small { margin-top: 4px; font-size: 12px; color: var(--muted); }
+
+/* ---------- Looksmax Lab: page ---------- */
+.lab-hero { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+.lab-hero-text { flex: 1 1 280px; min-width: 0; }
+.lab-hero-text h2 { margin: 0 0 6px; }
+.lab-cat > summary { grid-template-columns: minmax(0, 1fr) auto auto; }
+.lab-metric + .lab-metric { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.lab-metric h3 { margin: 0; font-size: 15px; }
+.bar { height: 8px; margin-bottom: 14px; border-radius: 8px; background: var(--panel-2); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--accent); transform-origin: left; animation: grow 0.9s ease-out; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (max-width: 640px) {
+  .lab-cat > summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .lab-cat > summary .muted { grid-column: 1 / -1; }
+}

@@ -93,8 +93,8 @@ def test_every_built_page_is_still_linked_from_the_first_page(up):
 
 
 def test_unbuilt_pages_are_named_in_a_sentence_not_offered_as_cards(up):
-    assert "Not built yet: Facial Intelligence Map, Comparison, Looksmax Lab" in up["all"]
-    assert not {"#/map", "#/comparison", "#/lab"} & {link["href"] for link in up["links"]}
+    assert "Not built yet: Facial Intelligence Map, Comparison." in up["all"]
+    assert not {"#/map", "#/comparison"} & {link["href"] for link in up["links"]}
 
 
 def test_a_server_that_cannot_be_reached_is_reported_and_switches_the_upload_off():
@@ -131,7 +131,7 @@ def _nav():
 def test_the_menu_puts_unbuilt_pages_last_under_their_own_heading():
     groups = _nav()
     assert list(groups) == ["Analysis", "Output", "Reference", "Not built yet"]
-    assert groups["Not built yet"] == ["map", "comparison", "lab"]
+    assert groups["Not built yet"] == ["map", "comparison"]
     assert "Planned" not in INDEX
 
 

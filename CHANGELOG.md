@@ -2,6 +2,30 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-29: Looksmax Lab page (Lab patch 4, commit 3)
+
+The placeholder planning table is replaced by a working page that shows the
+index the server calculated for the current analysis. The Lab reuses that
+analysis: no second detection, nothing stored, nothing calculated in the browser.
+
+- Scored: the animated ring, the tier, the disclaimer, and confidence worded as
+  separate from the score. Three category cards (index, bar, metrics used) open to
+  each metric's value, index, target, how it scores, where the target comes from,
+  and a note that the curve is a design choice. Flagged and calibration-only
+  measurements are listed apart, with reasons.
+- Other states: no analysis, an older analysis without an index, too little data
+  (values shown, no score or tier, with the reasons) and a broken result (a notice,
+  no number).
+- The page is drawn from the analysis in the store when it opens, and choosing a
+  new photo clears that analysis, so an old score cannot appear for a new photo.
+- Reduced motion: the final number is drawn at once and no frames run.
+- The Lab moved out of "Not built yet" in the menu and onto the Start page's
+  "Also" line, marked Experimental.
+- Fixed while building: a list containing `null` passed to `append` prints the
+  word "null" in a browser, so the page filters and flattens what it appends.
+- Tests: `test_lab_page.py` (10 tests, real page in Node on real responses);
+  start-page and menu tests updated for the Lab's new place.
+
 ## 2026-12-29: Animated score ring (Lab patch 4, commit 2)
 
 `frontend/js/score-ring.js` draws the Lab score as an SVG ring that fills while
