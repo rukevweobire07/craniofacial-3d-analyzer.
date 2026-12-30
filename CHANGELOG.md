@@ -2,6 +2,21 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-30: Methodology document replaced (patch 5, commit 3)
+
+`PSL_AUDIT_AND_METHODOLOGY.md` was the planning document from before the work: it
+proposed the status-weight penalty and sex-specific ranges that were dropped, an
+eight-category scheme that was never built, a phased plan, and a stray "Facts for
+Fact-Forcing Gate" section. It is now the methodology of the index that actually runs.
+
+- Rules, the four metrics with targets, falloffs, weights and source labels, the
+  calculation steps, a worked example, the gates, confidence, tiers, the role of all
+  36 measurements, the history of what was dropped and why, and the limits.
+- The tables were generated from the engine's own profile.
+- `test_methodology_doc.py` (7 tests) fails if the document and `psl.py` disagree on
+  a metric row, a gate, the tier names, a measurement's role, or the worked example.
+  Checked by changing a falloff and a gate in the engine: the right tests failed.
+
 ## 2026-12-30: README rewritten (patch 5, commit 2)
 
 The README described the project before the redesign: it called the Lab a table and

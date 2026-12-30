@@ -1,259 +1,151 @@
-# PSL Rating System — Repository Audit & Proposed Methodology
+# Experimental PSL index: methodology
 
-## 1. Current Project Architecture
+This document describes how the Looksmax Lab index is calculated, what it is built from, and what it cannot claim. It describes profile `psl-experimental` version `1.0.0`. The same information is served live at `GET /api/psl/profile`, and `backend/tests/test_methodology_doc.py` fails if this page and the engine disagree.
 
-### Backend (FastAPI)
-- **Entry point**: `backend/app/main.py` — serves static frontend, exposes `/api/definitions`, `/api/methodology`, `POST /analyze`
-- **Landmark extraction**: `backend/app/landmark_extractor.py` — MediaPipe Face Landmarker (478 pts), pose normalization via SVD-cleaned transformation matrix, IPD scaling to 63 mm
-- **Anthropometrics**: `backend/app/anthropometrics.py` — computes 12 measurements from 11 named landmarks
-- **Definitions**: `backend/app/definitions.py` — single source of truth for landmarks, measurements, status labels, calibration/privacy notes
-- **Quality checks**: `backend/app/quality.py` — 9 heuristic checks (resolution, face size, cropping, head pose, brightness, sharpness)
-- **Validation**: `backend/app/validation.py` — agreement statistics (MAE, RMSE, bias, Bland-Altman)
-- **Geometry**: `backend/app/geometry.py` — rotation matrix → Euler angles
+> Experimental entertainment index. It is not a percentile, not a measure of attractiveness or worth, and not clinically validated. Targets are community or classical conventions, and the scale is a design choice. It does not infer race, sex or age and it does not recommend any procedure.
 
-### Frontend (Vanilla JS, no build step)
-- **Router**: `frontend/js/main.js` — hash-based routing to 10 pages
-- **Pages**: Dashboard, Face Analyzer, Landmark Studio, Measurements, Facial Intelligence Map (planned), Comparison (planned), Reports, Looksmax Lab, Settings and Methodology
-- **Shared**: `overlay.js` (canvas drawing), `api.js`, `store.js`, `ui.js`
+## 1. What this is, and is not
 
-### Existing Measurements (from `anthropometrics.py`)
-| Category | Measurements |
-|----------|--------------|
-| Facial thirds | upper/mid/lower third height (mm), upper/mid/lower third % |
-| Periocular | intercanthal width (mm), right/left canthal tilt (deg), canthal tilt diff |
-| Nasal | alar base width (mm), intercanthal-to-alar ratio |
+The index is a **transparent, reproducible demonstration of how to turn measurements into a score**, shown for entertainment. It is not a measure of attractiveness, it is not a percentile, and it was not compared with any population or any human ratings. Its targets are conventions, and the way a measurement becomes a number is a design choice made for this project.
 
-### Looksmax Lab (Current State — `backend/app/looksmax.py`)
-- Single metric: mean canthal tilt (placeholder cutoffs: [-2, 1, 4, 6, 9])
-- Tiers: Normie, LTN, MTN, HTN, Chadlite, Chad
-- Requires ≥4 metrics for a tier (currently only 1 exists → always "insufficient")
-- Frontend (`lab.js`): planning table only, no scoring
+## 2. Rules the engine follows
 
----
+These were set on 2026-12-27 and each one is enforced by tests.
 
-## 2. Git Status
+1. **One photo, one analysis.** The index reuses the measurements already calculated for the photo. No second detection runs and nothing is stored.
+2. **Each calculation counts once.** Aliases and duplicate measurements are excluded, so no measurement is double counted.
+3. **Only approximate, independent measurements score.** Anything flagged as needing verification or unreliable is shown but never scored.
+4. **Missing means excluded, never zero.** A metric that cannot be calculated drops out of the average.
+5. **No uncertainty penalty.** Confidence is reported beside the score and never changes it.
+6. **No invented targets.** Every target carries a source label (section 4). No target is labelled as a study result, because none is.
+7. **No demographic inference.** The profile has one set of targets for everyone, and the output never carries sex, gender, race, ethnicity, age or percentile fields.
+8. **No score from too little data.** Below the gates (section 6) there is no score, no tier and no per-metric index, only the reasons.
+9. **Reproducible.** Everything is calculated from the published profile. A test re-scores 25 random analyses from the published numbers alone and gets the same overall index.
 
-- **Branch**: `main`
-- **Remote**: `origin` → `https://github.com/rukevweobire07/craniofacial-3d-analyzer.git`
-- **Working tree**: clean
-- **Recent commits**:
-  - `75d791b` Add Looksmax Lab engine with a 4-metric minimum for tiers
-  - `8f9601d` refactor(anthropometrics): shorten anthropometric calculation logic
-  - `0761512` Add diagnostic alar candidate overlays to Landmark Studio
-  - `303f06a` Correct privacy statement in README
-  - `47e7421` Correct privacy notes shown on the Methodology page
+## 3. The metrics
 
----
+| Metric | Category | Inputs (how combined) | Unit | Target | Falloff | Weight | Where the target comes from |
+|---|---|---|---|---|---|---|---|
+| `mean_canthal_tilt` | Eyes | `right_canthal_tilt`, `left_canthal_tilt` (mean) | degrees | 5 to 8 | 10 | 1 | Community convention |
+| `canthal_tilt_symmetry` | Symmetry | `canthal_tilt_diff` (identity) | degrees | no difference (lower is better) | 10 | 1 | Classical canon |
+| `eye_level_symmetry` | Symmetry | `eye_height_diff` (over_ipd) | fraction of pupil distance | no difference (lower is better) | 0.05 | 1 | Classical canon |
+| `mid_to_lower_third_ratio` | Proportions | `mid_third_height`, `lower_third_height` (ratio) | ratio | 1 | 0.5 | 1 | Classical canon |
 
-## 3. What Looksmax Lab Introduced
+Where the targets come from:
 
-- New module `looksmax.py` with tier framework, preset registry, evaluator
-- Tier names and MIN_METRICS=4 gate
-- Placeholder metric (mean canthal tilt) with flagged placeholder ranges
-- Test coverage: 6 tests passing
-- Frontend page scaffold with planning table
+- `mean_canthal_tilt`: Positive tilt of about +5 to +8 degrees is the usual community target. Not from a cited study; population averages differ.
+- `canthal_tilt_symmetry`: Perfect left-right symmetry (no difference) as the target. Every real face differs somewhat.
+- `eye_level_symmetry`: Both outer eye corners at the same height as the target. Divided by the assumed pupil distance so the unit does not depend on the 63 mm assumption.
+- `mid_to_lower_third_ratio`: The classical canon of equal facial thirds. The upper third is left out because it is measured to the mesh top, not the hairline.
 
-**Gap**: Only 1 of ≥4 required metrics implemented. No PSL-specific categories.
+"Falloff" is the distance from the target at which a metric's index reaches 0. Weights are all equal.
 
----
+## 4. What the source labels mean
 
-## 4. Reusable Anthropometric Components
+- **Community convention.** Widely repeated, not from a cited study.
+- **Classical canon.** An art and anatomy convention, not population data.
+- **Published study.** Must come with a citation.
+- **Design choice of this profile.** No study fixes it.
 
-| Component | Location | Reusable for PSL |
-|-----------|----------|------------------|
-| Landmark indices (11 named) | `anthropometrics.py:LANDMARKS` | ✓ |
-| 3D Euclidean distance | `_dist_3d()` | ✓ |
-| Vertical height diff | `_vertical_dist()` | ✓ |
-| Canthal tilt (per eye) | `_canthal_tilt_deg()` | ✓ |
-| Facial thirds (3 heights + %) | `compute_anthropometrics()` | ✓ |
-| Intercanthal width | computed | ✓ |
-| Alar width | computed | ✓ |
-| Intercanthal-to-alar ratio | computed | ✓ |
-| Landmark definitions + status | `definitions.py` | ✓ |
-| Quality checks (pose, lighting, crop) | `quality.py` | ✓ |
-| Validation stats | `validation.py` | ✓ for future calibration |
+All curve parameters (the falloffs, the shape of the line from 100 to 0, the equal weights) are design choices. No study fixes them.
 
-**Missing landmarks for PSL** (need MediaPipe indices):
-- Mouth corners (indices 61, 291)
-- Lip landmarks (13, 14, 17, 0, 37, 267)
-- Chin sides / gonion (not directly available — jawline indices ~172, 397)
-- Zygion / cheekbone (indices ~234, 454)
-- Pupil centers (468, 473 — already used for IPD)
-- Hairline / trichion (true) — not in mesh
+## 5. The calculation
 
----
+1. Read the measurements named under each metric's inputs. A metric is used only when every input is currently approximate, is not an alias and has a number.
+2. Combine the inputs as the metric's derive field says: identity, mean, ratio (first over second), or over_ipd (millimetres divided by 63, the assumed pupil distance).
+3. Distance d is 0 when the value is inside the band [low, high], otherwise the gap to the nearest edge. For lower_is_better the band is [0, 0].
+4. Metric index = 100 x max(0, 1 - d / falloff).
+5. Category index = weighted mean of its used metrics' indices (weights as listed).
+6. Overall index = weighted mean of the category indices that have a score. Both are worked out from unrounded numbers and rounded to one decimal only for display.
+7. Tier = one of six evenly spaced bins of 0 to 100 (bin = floor(index / (100 / 6))).
+8. If fewer than min_metrics metrics or min_categories categories are used, or a blocking photo check fails, there is no index, no tier and no per-metric index, only the reasons.
+9. Confidence is reported separately and never changes any index. It is never high.
 
-## 5. Gaps to Address
+### A worked example
 
-1. **Insufficient metrics** — only 1/4+ metrics exist in Looksmax Lab
-2. **No PSL-specific categories** — need symmetry, facial fifths, FWHR, jaw/chin, midface, convexity, orbital
-3. **Missing landmarks** — mouth, jaw, cheekbone, philtrum landmarks not in `LANDMARKS` dict
-4. **No symmetry calculations** — bilateral comparisons absent
-5. **No facial fifths** — requires nasal width, interpupillary, bizygomatic
-6. **No FWHR** — needs bizygomatic width and upper face height
-7. **No chin projection** — needs menton, subnasale, pogonion
-8. **No convexity/profile angle** — 2D photo limits this; needs side view or estimation
-9. **No confidence intervals** — measurement uncertainty not propagated to scores
-10. **No multi-scan comparison** — architecture supports it (store.js) but no backend endpoint
+Mean canthal tilt 2 degrees, canthal tilt difference 5 degrees, eye corner height difference 1.89 mm, middle third 12 and lower third 10 (any common unit):
 
----
+| Metric | Value | Distance from target | Index |
+|---|---|---|---|
+| `mean_canthal_tilt` | 2 degrees | 3 below the 5 to 8 band | 100 x (1 - 3/10) = 70 |
+| `canthal_tilt_symmetry` | 5 degrees | 5 | 100 x (1 - 5/10) = 50 |
+| `eye_level_symmetry` | 1.89 / 63 = 0.03 | 0.03 | 100 x (1 - 0.03/0.05) = 40 |
+| `mid_to_lower_third_ratio` | 12 / 10 = 1.2 | 0.2 | 100 x (1 - 0.2/0.5) = 60 |
 
-## 6. Proposed PSL Scoring Methodology
+Categories: Eyes 70, Symmetry (50 + 40) / 2 = 45, Proportions 60. Overall (70 + 45 + 60) / 3 = **58.3**, which falls in bin 4 of 6, tier **HTN**. `test_psl.py` checks this exact example.
 
-### Design Principles
-- **Transparency**: Every score traces to a measurable landmark distance/angle
-- **Uncertainty-aware**: Each metric carries status (approximate/needs_verification/unreliable) and confidence
-- **No invented thresholds**: Use literature ranges where cited; flag community conventions
-- **Separate objective vs. subjective**: Measurements = objective; tier mapping = community convention
-- **Minimum viable metrics**: Require ≥4 calculable metrics per category for category score
+## 6. When there is no score
 
-### PSL Categories (8 total)
+The index needs at least **4 metrics** in **3 categories**, and the photo check `face_in_frame` (face fully in frame) must pass. Because only four measurements qualify, a real photo needs all four every time. A missing one gives the "not enough data" state.
 
-| Category | Measurements | Landmarks Needed | Status |
-|----------|--------------|------------------|--------|
-| **1. Facial Symmetry** | Left-right diffs: canthal tilt, eye height, mouth corner height, jaw width | Existing + mouth corners (61, 291) | Partial |
-| **2. Facial Thirds** | Upper/mid/lower % (already computed) | Existing (trichion unreliable) | Ready |
-| **3. Facial Fifths** | Interpupillary, inner intercanthal, outer intercanthal, nasal width, bizygomatic | Pupils (468,473), inner/outer canthi, alar (48,278), zygion (~234,454) | Partial |
-| **4. FWHR** | Bizygomatic width / upper face height (trichion to subnasale) | Zygion, trichion, subnasale | Partial |
-| **5. Jaw & Chin** | Jaw width (gonion), chin projection (menton-subnasale-pogonion), jaw angle | Gonion (~172,397), menton (152), pogonion (needs def) | Missing |
-| **6. Midface Ratio** | Subnasale-menton / glabella-subnasale (or pupil-subnasale) | Existing | Ready |
-| **7. Orbital / Eye** | Palpebral fissure height/width, canthal tilt (existing), eye separation ratio | Upper/lower lid (159, 145, 386, 374) | Partial |
-| **8. Facial Convexity** | Profile angle (nasion-subnasale-menton) — 2D estimate only | Existing | Approximate |
+## 7. Confidence
 
-### Scoring Algorithm
+Confidence is `moderate` or `low`, and it is never `high`: every input is an approximate value from one photo, scaled by an assumed 63 mm pupil distance. It is `low` when any metric is missing or the photo check raised a warning. It is reported separately and changes no index.
 
-```
-For each metric:
-  1. Compute raw value from landmarks
-  2. Assign status weight: approximate=1.0, needs_verification=0.7, unreliable=0.3
-  3. Map to 0-100 using reference ranges (literature or community)
-  4. Apply status weight → adjusted score
+## 8. Tiers
 
-For each category (if ≥4 metrics calculable):
-  category_score = weighted_mean(metric_scores, weights=status_weights)
+The tiers are `Normie, LTN, MTN, HTN, Chadlite, Chad`: six equal slices of 0 to 100 (bin = floor(index / 16.67)). The slicing is for display. It is not based on any population, so a tier does not mean a rank.
 
-Overall PSL Score:
-  if categories_with_scores >= 4:
-    overall = mean(category_scores)
-    tier = map_to_tier(overall)
-  else:
-    tier = "insufficient"
-```
+## 9. What happens to each of the 36 measurements
 
-### Reference Ranges (Initial — All Flagged as Community Conventions)
+Six measurements feed the index. The rest are shown elsewhere in the app but are kept out of the score for the reasons below.
 
-| Metric | Literature/Community Range | Notes |
-|--------|---------------------------|-------|
-| Canthal tilt | +5° to +8° ideal (community) | Positive = upturned |
-| Facial thirds | 33/33/33 % (classical) | Upper third unreliable |
-| Facial fifths | 1:1:1:1:1 (classical) | Bizygomatic approximate |
-| FWHR | 1.6–1.8 (male), 1.4–1.6 (female) | Sex not inferred; show both |
-| Intercanthal-to-alar | ~1.0 (community) | Alar landmarks need verification |
-| Midface ratio | 1.0–1.1 (community) | Varies by definition |
-| Palpebral fissure ratio | ~0.3–0.35 (height/width) | Requires open eyes |
-| Chin projection | Mentone-projection relative to subnasale | No pogonion landmark |
+### Used in the index (6)
 
-### Confidence Indicators
+| Measurement | Reason |
+|---|---|
+| `mid_third_height` | Read by the metric mid_to_lower_third_ratio. |
+| `lower_third_height` | Read by the metric mid_to_lower_third_ratio. |
+| `right_canthal_tilt` | Read by the metric mean_canthal_tilt. |
+| `left_canthal_tilt` | Read by the metric mean_canthal_tilt. |
+| `canthal_tilt_diff` | Read by the metric canthal_tilt_symmetry. |
+| `eye_height_diff` | Read by the metric eye_level_symmetry. |
+### Shown, never scored (21)
 
-- Per-metric: status badge (Approximate / Needs Verification / Unreliable)
-- Per-category: % of metrics with status ≥ "approximate"
-- Overall: "High confidence" if ≥6 categories scored with ≥75% reliable metrics
+| Measurement | Reason |
+|---|---|
+| `upper_third_height` | Shown for information. It is unreliable, so it does not affect the index. |
+| `upper_third_pct` | Shown for information. It is unreliable, so it does not affect the index. |
+| `mid_third_pct` | Shown for information. It is unreliable, so it does not affect the index. |
+| `lower_third_pct` | Shown for information. It is unreliable, so it does not affect the index. |
+| `alar_base_width` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `intercanthal_to_alar_ratio` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `bizygomatic_width` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `fwh_ratio` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `jaw_width` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `chin_projection_ratio` | Shown for information. It is unreliable, so it does not affect the index. |
+| `mean_jaw_angle` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `mean_palpebral_fissure_ratio` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `right_palpebral_fissure_ratio` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `left_palpebral_fissure_ratio` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `mouth_corner_height_diff` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `zygion_height_diff` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `gonion_height_diff` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `upper_face_height` | Shown for information. It is unreliable, so it does not affect the index. |
+| `right_jaw_angle` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `left_jaw_angle` | Shown for information. Its landmarks are not verified, so it does not affect the index. |
+| `symmetry_jaw_width_diff` | Shown for information. It is unreliable, so it does not affect the index. |
+### Left out (9)
 
-### Output Format (extends `looksmax.py` evaluate())
+| Measurement | Reason |
+|---|---|
+| `intercanthal_width` | No documented reference target in this profile, so it is not scored. |
+| `interpupillary_width` | This is the distance the whole face is scaled to (63 mm), so it is the same for every photo and says nothing about the face. |
+| `outer_intercanthal_width` | No documented reference target in this profile, so it is not scored. |
+| `fifths` | These five segments are measured across the eyes and divided by the pupil distance. They are not the classical facial fifths, and five equal parts cannot each be 20 percent of a length that they together exceed. |
+| `fifths_pct` | The classical 20 percent target does not apply when the denominator is the pupil distance, because the five segments together span more than that distance. |
+| `chin_projection` | Same value as lower_third_height, counted once through that measurement. |
+| `symmetry_canthal_tilt_diff` | Same value as canthal_tilt_diff, counted once through that measurement. |
+| `midface_ratio` | Same value as chin_projection_ratio, counted once through that measurement. |
+| `nasal_width` | Same value as alar_base_width, counted once through that measurement. |
 
-```json
-{
-  "mode": "entertainment",
-  "categories": [
-    {
-      "id": "symmetry",
-      "label": "Facial Symmetry",
-      "score": 72,
-      "metrics_used": 5,
-      "metrics_available": 6,
-      "confidence": "moderate",
-      "metrics": [...]
-    }
-  ],
-  "overall_score": 68,
-  "tier": "MTN",
-  "confidence": "moderate",
-  "message": "Entertainment only. 6 of 8 categories scored. Ranges are community conventions."
-}
-```
+## 10. History
 
----
+The repository audit done at the start of this work (2026-12-27) found that the first rating engine (`backend/app/looksmax.py`) could never produce a tier, because its cut-offs were placeholders, and that the Lab page was a static table. The plan then proposed a status-weight penalty and sex-specific width-to-height ranges. Both were **dropped on 2026-12-27**, because uncertainty must not lower a score and the engine must not depend on sex. `looksmax.py` is deprecated and unused; `psl.py` replaced it.
 
-## 7. Phased Implementation Plan
+## 11. Limits, and what a research-grade score would need
 
-### Phase 1: Foundation (Week 1)
-- [ ] Add missing landmarks to `LANDMARKS` dict (mouth corners, zygion, gonion, lip landmarks)
-- [ ] Extend `compute_anthropometrics()` with new measurements:
-  - Facial fifths (5 widths)
-  - FWHR (bizygomatic / upper face height)
-  - Jaw width, chin projection
-  - Palpebral fissure proportions
-  - Symmetry diffs (bilateral pairs)
-- [ ] Update `definitions.py` with new measurements, landmarks, formulas, status
-- [ ] Tests for each new measurement
-
-### Phase 2: PSL Engine (Week 1-2)
-- [ ] Create `backend/app/psl.py` with:
-  - Category definitions (8 categories)
-  - Reference ranges (configurable, cited)
-  - Scoring algorithm (status-weighted)
-  - Tier mapping (reuse TIERS from looksmax.py)
-  - Confidence calculation
-- [ ] Add `/api/psl` endpoint or extend `/analyze` response
-- [ ] Unit tests for scoring, edge cases (missing landmarks, insufficient metrics)
-
-### Phase 3: Frontend Integration (Week 2)
-- [ ] Extend `lab.js` → full PSL results page:
-  - Overall score + tier badge
-  - Category cards with score, confidence, metric breakdown
-  - Expandable metric rows (value, reference range, status)
-  - Visual overlays for key measurements (symmetry lines, fifths dividers)
-- [ ] Add confidence indicator UI (existing `statusChip` pattern)
-- [ ] Connect to API
-
-### Phase 4: Polish & Documentation (Week 2-3)
-- [ ] Multi-scan comparison (store.js already supports history)
-- [ ] Update README, methodology page with PSL section
-- [ ] Regression test full suite
-- [ ] Manual QA with varied photos
-
----
-
-## 8. Risk & Mitigation
-
-| Risk | Mitigation |
-|------|------------|
-| MediaPipe landmarks for jaw/cheekbone are unreliable | Mark as `needs_verification`; show candidate overlays (like alar) |
-| 2D photo cannot measure true convexity | Label as "2D estimate only"; exclude from overall if confidence < threshold |
-| Community thresholds lack scientific basis | Flag every range as "community convention"; link to sources where they exist |
-| Sex differences in norms (FWHR) | Show both male/female reference ranges; do not infer sex |
-| Landmark detection fails on non-frontal poses | Quality checks already flag yaw/pitch/roll >10°; gate PSL on quality |
-
----
-
-## 9. Files to Modify (Summary)
-
-| File | Changes |
-|------|---------|
-| `backend/app/anthropometrics.py` | Add 10+ new measurements, new landmarks |
-| `backend/app/definitions.py` | Add measurement/landmark definitions |
-| `backend/app/looksmax.py` | Extend or create `psl.py` (prefer new module) |
-| `backend/app/main.py` | Add PSL to `/analyze` response or new endpoint |
-| `backend/tests/test_anthropometrics.py` | Tests for new measurements |
-| `backend/tests/test_psl.py` | New test file |
-| `frontend/js/pages/lab.js` | Full PSL results UI |
-| `frontend/js/overlay.js` | Add PSL visual overlays (symmetry, fifths, FWHR) |
-
----
-
-## Facts for Fact-Forcing Gate
-
-1. **Existing docs superseded/duplicated**: Only `README.md` exists in repo root. No prior audit or methodology doc for PSL.
-2. **Where linked/referenced**: This file will be referenced from the new `feature/psl-rating-system` branch commits and future PR description. Not linked from any existing file yet.
-3. **Why new file not edit**: This is a planning/deliverable document, not code. It documents the audit findings and proposed methodology for approval before implementation begins. It does not modify any existing source file.
-4. **User instruction verbatim**: "First deliverable: Start by completing a repository audit. Report: 1. Current project architecture. 2. Current Git branch and recent commit history. 3. What the Looksmaxx Lab update introduced. 4. Existing reusable anthropometric measurements and landmark calculations. 5. Gaps that need to be addressed. 6. Proposed PSL scoring methodology. 7. A phased implementation plan. Do not modify code until you have presented the audit and proposed scoring methodology for my approval."
+- No validation against any reference measurement or population exists.
+- Every input comes from one photo and an assumed pupil distance.
+- Only four measurements qualify, so the index describes eyes, symmetry and one proportion and nothing else.
+- To move beyond a demonstration it would need: measured agreement between photo-based and ground-truth measurements, repeatability across photos of the same face, and targets taken from cited population studies with their uncertainty.
