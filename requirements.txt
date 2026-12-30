@@ -6,5 +6,6 @@ fastapi==0.165.1
 uvicorn==0.55.0
 python-multipart==0.0.34
 httpx==0.29.0
-# Tests (version not pinned here)
+# Tests. Not pinned: the Windows version was not recorded. Last verified with pytest 9.1.1 on Linux.
+# The frontend tests also need Node (22 was used); without it they skip silently.
 pytest

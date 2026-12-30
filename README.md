@@ -64,9 +64,11 @@ python -m pytest -q
 ```
 About 700 tests in `backend/tests/`. The API tests use a stub detector, so they need no photo. The tests of the frontend run the real JavaScript modules in Node (Node 22 was used) against a small fake DOM. **They skip silently if Node is not installed**, so install Node to run the full suite. Property tests use fixed seeds, so they are reproducible.
 
-**Last verified: 2026-12-30.** 719 passed on Linux with Python 3.13 and Node 22, including under a non-UTF-8 locale. On the author's Windows machine 710 passed on 2026-12-29, one commit earlier. `CHANGELOG.md` records every change.
+**Last verified: 2026-12-30.** 725 passed on Linux with Python 3.13 and Node 22, including under a non-UTF-8 locale. On the author's Windows machine 710 passed on 2026-12-29, one commit earlier. `CHANGELOG.md` records every change.
 
 ## Known limitations
+The full account, with the scale-error arithmetic and the validation study that has not been done, is in [docs/LIMITATIONS-AND-VALIDATION.md](docs/LIMITATIONS-AND-VALIDATION.md).
+
 - **No validation.** Nothing has been compared with ground-truth measurements. The planned study (error against reference measurements, repeatability across photos, agreement analysis) has not been done.
 - **One photo, one face, frontal pose.** Head-rotation removal is tested on synthetic points only, and the sign convention of yaw, pitch and roll is unvalidated against real photos at known angles.
 - **Scale is assumed.** Every distance in millimetres rests on a 63 mm pupil distance, which varies between people. The pupil distance itself always reads 63 mm for that reason.
@@ -77,4 +79,4 @@ About 700 tests in `backend/tests/`. The API tests use a stub detector, so they 
 - **Looksmax engine:** `backend/app/looksmax.py` is deprecated and unused; `psl.py` replaced it.
 
 ## Repository map
-`backend/app/` engine and API · `backend/tests/` tests (and `js/` fake DOM) · `backend/models/` landmark model · `frontend/` app · `docs/` troubleshooting · `CHANGELOG.md` history · `PSL_AUDIT_AND_METHODOLOGY.md` index method
+`backend/app/` engine and API · `backend/tests/` tests (and `js/` fake DOM) · `backend/models/` landmark model · `frontend/` app · `docs/` troubleshooting, limitations and validation plan · `CHANGELOG.md` history · `PSL_AUDIT_AND_METHODOLOGY.md` index method

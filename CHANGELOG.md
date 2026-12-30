@@ -2,6 +2,25 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-30: Repository clean-up for parking (parking commit)
+
+- Removed `backend/app/reconstruction.py`: it was empty and nothing referenced it.
+- New `docs/LIMITATIONS-AND-VALIDATION.md`: what the project demonstrates, what the
+  tests do and do not establish, the limits with numbers (a person whose pupils are
+  58 mm apart gets every millimetre value 8.6% too large), the validation study that
+  has not been done (the agreement statistics exist in `validation.py`; the reference
+  data, repeatability and rotation studies do not), the landmark model's size and
+  SHA-256 (its licence is unchecked), and a note on privacy.
+- `requirements.txt` says why `pytest` is not pinned and that the frontend tests need
+  Node. README links the new page.
+- `test_repository_hygiene.py` (6 tests): every document link resolves, the model
+  file matches the documented hash, the empty module stays gone, git ignores
+  environments, secrets and face geometry, nothing of that kind is tracked, and
+  every runtime dependency is pinned. Checked by breaking a link, restoring the
+  empty module and unpinning a package: the right tests failed.
+- CHANGELOG entries are in date order again (the 2026-12-22 entry had been left among
+  the 2026-12-25 to 2026-12-26 ones). No text changed.
+
 ## 2026-12-30: Methodology document replaced (patch 5, commit 3)
 
 `PSL_AUDIT_AND_METHODOLOGY.md` was the planning document from before the work: it
@@ -459,13 +478,6 @@ changed page.
   by dragging in a real browser; choosing a file and a server error were also
   checked once in headless Chrome.
 
-## 2026-12-22: Document the Windows "blocked by Application Control" error
-
-- **Problem:** On some Windows computers MediaPipe fails to load with `WinError 4551` because an Application Control policy blocks one of its DLL files. The workarounds existed only as loose notes on one computer, so anyone who cloned the project and hit the error had nothing to follow.
-- **Change:** Added `docs/TROUBLESHOOTING-WINDOWS.md` and a link to it from the README run section. The options are ordered from least to most invasive: WSL first, then finding the blocking policy, a different MediaPipe version, a Defender exclusion, and turning off Smart App Control last with a warning that it cannot be re-enabled without a reset. Personal paths and unverified claims about which Windows update causes the block were left out.
-- **Files:** `docs/TROUBLESHOOTING-WINDOWS.md`, `README.md`.
-- **Tests:** None; documentation only. The WSL steps and the older MediaPipe version have not been run against this project from this write-up, and which policy applies on a given computer is not confirmed. Full suite unchanged: 119 passed.
-
 ## 2026-12-25: Put "what to do first" ahead of system details
 
 The first page opened with a "System status" card (model file, fingerprint,
@@ -587,12 +599,12 @@ run-together string (`29.36,26.47,17.23,22.25,25.77 mm`).
 - **Tests:** 20 new tests: a valid distance gives exactly 63 mm and every point gets the same factor; zero, near-zero and non-finite iris coordinates (NaN, +inf, -inf, each side) are refused with a message naming landmarks 468 and 473; the input array is not changed; a distance just above the limit is accepted; the real extractor, run with a stand-in detector, scales a normal face and stops on coincident or NaN irises (these two fail on the old extractor); the API returns 422 with the reason. Full suite: 139 passed.
 - **Limits:** This only stops an unusable scale. A usable but wrong scale (a real pupil distance that is not 63 mm, or an iris landmark placed badly) still gives plausible-looking numbers. The accepted minimum of 1e-6 is a numerical safety value, not an anatomical one.
 
-## 2026-12-21: Show placeholders while a photo is analysed
+## 2026-12-22: Document the Windows "blocked by Application Control" error
 
-- **Problem:** Pressing Analyze changed only a line of text and a thin progress bar, while the results area stayed empty or showed the previous run's content.
-- **Change:** While the request runs, the results area shows grey placeholder cards (the Panel Raised colour) and is marked `aria-busy`; the placeholders are hidden from screen readers. If the analysis fails, the normal results area comes back along with the error message. The pulse animation is switched off by the existing reduced-motion rule.
-- **Files:** `frontend/css/app.css`, `frontend/js/ui.js`, `frontend/js/pages/analyzer.js`, `backend/tests/test_loading_skeleton.py`.
-- **Tests:** Four tests (skipped when Node is not installed): the placeholder cards are hidden from screen readers, have the right number of bars, use the right colour and respect reduced motion. They fail before the change. The Analyzer wiring was checked by hand in headless Chrome against the real server, with a held request: the placeholders showed, the button was disabled, and after an error they were gone and the normal results area returned. Full suite: 111 passed.
+- **Problem:** On some Windows computers MediaPipe fails to load with `WinError 4551` because an Application Control policy blocks one of its DLL files. The workarounds existed only as loose notes on one computer, so anyone who cloned the project and hit the error had nothing to follow.
+- **Change:** Added `docs/TROUBLESHOOTING-WINDOWS.md` and a link to it from the README run section. The options are ordered from least to most invasive: WSL first, then finding the blocking policy, a different MediaPipe version, a Defender exclusion, and turning off Smart App Control last with a warning that it cannot be re-enabled without a reset. Personal paths and unverified claims about which Windows update causes the block were left out.
+- **Files:** `docs/TROUBLESHOOTING-WINDOWS.md`, `README.md`.
+- **Tests:** None; documentation only. The WSL steps and the older MediaPipe version have not been run against this project from this write-up, and which policy applies on a given computer is not confirmed. Full suite unchanged: 119 passed.
 
 ## 2026-12-22: Give the photo canvases a text description
 
@@ -607,6 +619,13 @@ run-together string (`29.36,26.47,17.23,22.25,25.77 mm`).
 - **Change:** `landmarkTipText()` in `overlay.js` builds the tooltip text, and the Studio uses it. A named landmark now reads like "Landmark 10: Top of face mesh (trichion, approx.) (Unreliable)". A plain mesh point is unchanged and has no status.
 - **Files:** `frontend/js/overlay.js`, `frontend/js/pages/studio.js`, `backend/tests/test_landmark_tooltip.py`.
 - **Tests:** Four tests (skipped when Node is not installed): all 23 named landmarks show their real status, the hairline point says Unreliable, a mesh point has no status, and an unknown status is shown without brackets. They fail before the change because the function did not exist. The status labels come from `definitions.py`, so a new landmark is covered automatically. In headless Chrome, hovering the hairline point showed "(Unreliable)" and the nose tip "(Approximate)"; the analysis there was built by the real engine from a synthetic mesh, not from a real face photo. Full suite: 115 passed.
+
+## 2026-12-21: Show placeholders while a photo is analysed
+
+- **Problem:** Pressing Analyze changed only a line of text and a thin progress bar, while the results area stayed empty or showed the previous run's content.
+- **Change:** While the request runs, the results area shows grey placeholder cards (the Panel Raised colour) and is marked `aria-busy`; the placeholders are hidden from screen readers. If the analysis fails, the normal results area comes back along with the error message. The pulse animation is switched off by the existing reduced-motion rule.
+- **Files:** `frontend/css/app.css`, `frontend/js/ui.js`, `frontend/js/pages/analyzer.js`, `backend/tests/test_loading_skeleton.py`.
+- **Tests:** Four tests (skipped when Node is not installed): the placeholder cards are hidden from screen readers, have the right number of bars, use the right colour and respect reduced motion. They fail before the change. The Analyzer wiring was checked by hand in headless Chrome against the real server, with a held request: the placeholders showed, the button was disabled, and after an error they were gone and the normal results area returned. Full suite: 111 passed.
 
 ## 2026-12-21: Put the limits first on the Dashboard
 
