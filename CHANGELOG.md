@@ -2,6 +2,19 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-30: README rewritten (patch 5, commit 2)
+
+The README described the project before the redesign: it called the Lab a table and
+the rating engine unconnected. It now matches the code.
+
+- What the app does and does not do, stated first: no 3D reconstruction, no photo
+  storage, no demographic inference, and no accuracy validation.
+- Pages with their real state, the experimental index in plain terms, run commands,
+  the API (endpoints, response keys, error codes), how to run the tests (and that the
+  Node-backed tests skip silently without Node), a dated "Last verified" line, and
+  known limitations.
+- Documentation only; links checked.
+
 ## 2026-12-30: Two untrue measurement notes corrected (patch 5, commit 1)
 
 Wording only. No calculation changed.
