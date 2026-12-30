@@ -323,7 +323,9 @@ MEASUREMENTS = [
         "formula": "sqrt((x2-x1)^2 + (y2-y1)^2 + (z2-z1)^2)",
         "method": "3D Euclidean distance between pose-normalized landmarks.",
         "calibration": _SCALE_NOTE, "status": "approximate",
-        "note": _PSL_NOTE,
+        "note": _PSL_NOTE + " This is the scale reference: the image is scaled so that this distance is "
+                "63 mm, so it always reads 63.0. It is a calibration constant, not an independent "
+                "measurement, and it is not used in the experimental index.",
         "lines": [["right_pupil", "left_pupil"]],
     },
     {
@@ -379,7 +381,10 @@ MEASUREMENTS = [
         "formula": "fifth / interpupillary_width x 100",
         "method": "Ratio of 3D distances.",
         "calibration": _RATIO_NOTE, "status": "approximate",
-        "note": _PSL_NOTE + " Classical ideal: 20% each.",
+        "note": _PSL_NOTE + " These five segments run between eye landmarks, and together they do not "
+                "add up to the interpupillary width, so they are not the classical facial fifths "
+                "(five equal parts of the full face width) and the 20% each ideal does not apply. "
+                "Shown for reference only and not used in the experimental index.",
         "lines": [],
     },
     {

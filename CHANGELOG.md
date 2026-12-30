@@ -2,6 +2,20 @@
 
 Engineering journal, newest first. Each entry is added in the same commit as its change, so find the hash with `git log -- CHANGELOG.md`.
 
+## 2026-12-30: Two untrue measurement notes corrected (patch 5, commit 1)
+
+Wording only. No calculation changed.
+
+- Interpupillary width: its note now says it is the scale reference (the image is
+  scaled so it equals 63 mm), so it always reads 63.0, is a calibration constant and
+  is not an independent measurement. The plain-language name now ends with
+  "(scale reference)".
+- Facial fifths (% of interpupillary): the "Classical ideal: 20% each" line is gone.
+  The five segments run between eye landmarks and do not add up to the interpupillary
+  width, so they are not the classical fifths of the full face width. The note says
+  the values are for reference only and are not used in the experimental index.
+- `test_definition_notes.py` (2 tests) keeps both notes honest.
+
 ## 2026-12-29: "How this score works" panel and Lab polish (Lab patch 4, commit 4)
 
 The Lab now explains itself from the same profile the server scores with

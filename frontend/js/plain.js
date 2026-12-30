@@ -29,7 +29,7 @@ const OTHER = { title: 'Other', blurb: 'Measurements that do not fit the groups 
 // Names that read as jargon. The audited names (for example the "Lower-to-middle
 // facial height ratio") are deliberately left as they are.
 export const PLAIN_NAMES = {
-  interpupillary_width: 'Distance between the pupils',
+  interpupillary_width: 'Distance between the pupils (scale reference)',
   intercanthal_width: 'Distance between the inner eye corners',
   outer_intercanthal_width: 'Distance between the outer eye corners',
   bizygomatic_width: 'Cheekbone width',
